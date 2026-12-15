@@ -1,0 +1,1174 @@
+@import '/vendor/filament/filament/resources/css/theme.css';
+
+@config 'tailwind.config.js';
+
+/* ════════════════════════════════════════════════════════════════
+   Gifts of Loves · Admin Studio theme
+   Deep plum sidebar · blush canvas · rose & gold accents · serif display type
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --gol-plum-950: 26, 8, 21;
+    --gol-plum-900: 42, 13, 34;
+    --gol-plum-800: 63, 18, 48;
+    --gol-plum-700: 92, 26, 62;
+    --gol-gold: 200, 150, 62;
+    --gol-gold-light: 253, 230, 176;
+    --gol-canvas: #fbf6f4;
+    --gol-card-shadow: 0 0 0 1px rgba(120, 40, 70, 0.06), 0 1px 2px rgba(60, 20, 40, 0.04), 0 12px 32px -16px rgba(120, 30, 70, 0.18);
+    --gol-card-shadow-hover: 0 0 0 1px rgba(var(--primary-500), 0.18), 0 2px 4px rgba(60, 20, 40, 0.05), 0 22px 44px -18px rgba(160, 30, 80, 0.28);
+    --gol-radius: 1.25rem;
+    --gol-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+}
+
+/* ── Canvas ────────────────────────────────────────────────────── */
+
+body.fi-body {
+    background-color: var(--gol-canvas);
+    background-image:
+        radial-gradient(1100px 520px at 105% -8%, rgba(var(--primary-200), 0.45), transparent 62%),
+        radial-gradient(820px 480px at -12% 108%, rgba(var(--gol-gold), 0.14), transparent 60%),
+        radial-gradient(600px 300px at 40% 0%, rgba(255, 255, 255, 0.9), transparent 70%);
+    background-attachment: fixed;
+}
+
+.dark body.fi-body {
+    background-color: #120910;
+    background-image:
+        radial-gradient(1100px 520px at 105% -8%, rgba(var(--primary-900), 0.35), transparent 62%),
+        radial-gradient(820px 480px at -12% 108%, rgba(var(--gol-gold), 0.08), transparent 60%);
+}
+
+::selection {
+    background: rgba(var(--primary-500), 0.22);
+}
+
+/* ── Display typography ───────────────────────────────────────── */
+
+.fi-header-heading,
+.fi-simple-header-heading,
+.fi-modal-heading,
+.fi-wi-stats-overview-stat-value,
+.gol-display {
+    font-family: var(--gol-display);
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
+}
+
+.fi-header-heading {
+    font-weight: 600;
+}
+
+.fi-section-header-heading {
+    letter-spacing: -0.005em;
+}
+
+/* ── Brand ─────────────────────────────────────────────────────── */
+
+.gol-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    height: 100%;
+}
+
+.gol-brand-mark {
+    height: 100%;
+    width: auto;
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    filter: drop-shadow(0 6px 14px rgba(225, 29, 72, 0.35));
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.gol-brand:hover .gol-brand-mark {
+    transform: rotate(-8deg) scale(1.06);
+}
+
+.gol-brand-words {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.gol-brand-text {
+    font-family: var(--gol-display);
+    font-size: 1.28rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: rgb(var(--gol-plum-900));
+    white-space: nowrap;
+}
+
+.gol-brand-text em {
+    font-style: italic;
+    font-weight: 400;
+    color: rgb(var(--primary-500));
+}
+
+.gol-brand-sub {
+    margin-top: 0.3rem;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: rgb(var(--gol-gold));
+}
+
+.dark .gol-brand-text,
+.fi-sidebar .gol-brand-text {
+    color: #fff;
+}
+
+.fi-sidebar .gol-brand-text em {
+    color: rgb(var(--primary-300));
+}
+
+/* ── Sidebar: deep plum velvet ────────────────────────────────── */
+
+.fi-sidebar {
+    background:
+        radial-gradient(420px 260px at 0% 0%, rgba(var(--primary-500), 0.28), transparent 70%),
+        radial-gradient(380px 300px at 100% 100%, rgba(var(--gol-gold), 0.16), transparent 70%),
+        linear-gradient(180deg, rgb(var(--gol-plum-900)) 0%, rgb(var(--gol-plum-800)) 55%, rgb(var(--gol-plum-950)) 100%) !important;
+    box-shadow: 8px 0 40px -20px rgba(42, 13, 34, 0.55) !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+.fi-sidebar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 18px 18px;
+    mask-image: linear-gradient(180deg, black, transparent 60%);
+}
+
+.fi-sidebar-header {
+    background: transparent !important;
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    position: relative;
+    z-index: 1;
+}
+
+.fi-sidebar-nav {
+    position: relative;
+    z-index: 1;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.fi-sidebar .fi-sidebar-header button,
+.fi-sidebar .fi-icon-btn {
+    color: rgba(255, 228, 236, 0.6) !important;
+}
+
+.fi-sidebar .fi-sidebar-header button:hover,
+.fi-sidebar .fi-icon-btn:hover {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.fi-sidebar .fi-sidebar-group-label {
+    color: rgba(255, 220, 232, 0.42) !important;
+    font-size: 0.66rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.fi-sidebar .fi-sidebar-group-collapse-button {
+    color: rgba(255, 220, 232, 0.35) !important;
+}
+
+.fi-sidebar .fi-sidebar-item-button {
+    border-radius: 0.85rem !important;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.fi-sidebar .fi-sidebar-item-button:hover,
+.fi-sidebar .fi-sidebar-item-button:focus-visible {
+    background: rgba(255, 255, 255, 0.07) !important;
+}
+
+.fi-sidebar .fi-sidebar-item-button:hover .fi-sidebar-item-label {
+    color: #fff !important;
+}
+
+.fi-sidebar .fi-sidebar-item-label {
+    color: rgba(255, 236, 242, 0.76) !important;
+    font-weight: 500 !important;
+}
+
+.fi-sidebar .fi-sidebar-item-icon {
+    color: rgba(255, 205, 222, 0.5) !important;
+    transition: transform 0.25s ease, color 0.2s ease;
+}
+
+.fi-sidebar .fi-sidebar-item-button:hover .fi-sidebar-item-icon {
+    color: rgb(var(--primary-300)) !important;
+    transform: scale(1.08);
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-button {
+    background: linear-gradient(120deg, rgb(var(--primary-500)) 0%, rgb(var(--primary-600)) 55%, rgb(var(--primary-700)) 100%) !important;
+    box-shadow: 0 10px 24px -10px rgba(var(--primary-500), 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: #fff !important;
+}
+
+.fi-sidebar .fi-sidebar-item-grouped-border > div {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.fi-sidebar .fi-badge {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #fff !important;
+    --tw-ring-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active .fi-badge {
+    background: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Sidebar footer card */
+.gol-sidebar-card {
+    position: relative;
+    overflow: hidden;
+    margin: 0.5rem 1rem 1.1rem;
+    padding: 1rem 1rem 0.9rem;
+    border-radius: 1.1rem;
+    background: linear-gradient(140deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03));
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    z-index: 1;
+}
+
+.gol-sidebar-card-glow {
+    position: absolute;
+    right: -30px;
+    top: -30px;
+    width: 110px;
+    height: 110px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(var(--gol-gold), 0.45), transparent 70%);
+    pointer-events: none;
+}
+
+.gol-sidebar-card-link {
+    margin-top: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgb(var(--gol-gold-light));
+    transition: gap 0.2s ease;
+}
+
+.gol-sidebar-card-link:hover {
+    gap: 0.6rem;
+}
+
+.gol-live-dot {
+    position: relative;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 9999px;
+    background: #34d399;
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+    animation: gol-pulse 2.2s infinite;
+}
+
+.fi-sidebar:not(.fi-sidebar-open) .gol-sidebar-card {
+    display: none;
+}
+
+@keyframes gol-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+    70% { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+/* ── Topbar: frosted glass ────────────────────────────────────── */
+
+.fi-topbar > nav {
+    background: rgba(255, 252, 251, 0.72) !important;
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: 0 1px 0 rgba(var(--primary-200), 0.55), 0 10px 30px -24px rgba(120, 30, 70, 0.4) !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+.dark .fi-topbar > nav {
+    background: rgba(24, 12, 20, 0.72) !important;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+.gol-store-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-inline-end: 0.75rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgb(var(--primary-700));
+    background: linear-gradient(135deg, rgba(var(--primary-50), 1), rgba(var(--gol-gold-light), 0.55));
+    box-shadow: inset 0 0 0 1px rgba(var(--primary-200), 0.9);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gol-store-pill:hover {
+    transform: translateY(-1px);
+    box-shadow: inset 0 0 0 1px rgba(var(--primary-300), 1), 0 8px 20px -10px rgba(var(--primary-500), 0.6);
+}
+
+.dark .gol-store-pill {
+    color: rgb(var(--primary-200));
+    background: rgba(var(--primary-500), 0.12);
+    box-shadow: inset 0 0 0 1px rgba(var(--primary-400), 0.3);
+}
+
+/* ── Cards: sections, tables, stats, widgets ──────────────────── */
+
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-fo-tabs,
+.fi-in-tabs,
+.fi-fo-repeater-item,
+.gol-card {
+    border-radius: var(--gol-radius) !important;
+    box-shadow: var(--gol-card-shadow) !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+.fi-fo-repeater-item {
+    border-radius: 1rem !important;
+}
+
+.fi-section:not(.fi-section-not-contained),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.gol-card {
+    background-color: rgba(255, 255, 255, 0.86) !important;
+    backdrop-filter: blur(6px);
+}
+
+.dark .fi-section:not(.fi-section-not-contained),
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat,
+.dark .gol-card {
+    background-color: rgba(30, 18, 26, 0.85) !important;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -24px rgba(0, 0, 0, 0.8) !important;
+}
+
+.fi-section-header {
+    position: relative;
+}
+
+/* Stats: lift on hover, soft rose top accent */
+.fi-wi-stats-overview-stat {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.fi-wi-stats-overview-stat::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, rgb(var(--primary-400)), rgb(var(--gol-gold)), rgb(var(--primary-600)));
+    opacity: 0.85;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--gol-card-shadow-hover) !important;
+}
+
+.fi-wi-stats-overview-stat-value {
+    font-weight: 600 !important;
+}
+
+/* ── Tables ───────────────────────────────────────────────────── */
+
+.fi-ta-header-cell {
+    background: rgba(var(--primary-50), 0.55);
+}
+
+.dark .fi-ta-header-cell {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.fi-ta-header-cell-label {
+    font-size: 0.72rem !important;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--gray-500)) !important;
+}
+
+.fi-ta-row {
+    transition: background-color 0.15s ease;
+}
+
+.fi-ta-row:hover {
+    background-color: rgba(var(--primary-50), 0.55) !important;
+}
+
+.dark .fi-ta-row:hover {
+    background-color: rgba(var(--primary-500), 0.05) !important;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────── */
+
+.fi-btn {
+    border-radius: 0.8rem !important;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+}
+
+.fi-btn.fi-color-primary:not(.fi-btn-outlined) {
+    background-image: linear-gradient(135deg, rgb(var(--primary-500)) 0%, rgb(var(--primary-600)) 60%, rgb(var(--primary-700)) 100%);
+    box-shadow: 0 8px 20px -10px rgba(var(--primary-600), 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+.fi-btn.fi-color-primary:not(.fi-btn-outlined):hover {
+    filter: brightness(1.06) saturate(1.05);
+    transform: translateY(-1px);
+}
+
+.fi-btn:active {
+    transform: translateY(0) scale(0.98);
+}
+
+/* ── Inputs ───────────────────────────────────────────────────── */
+
+.fi-input-wrp {
+    border-radius: 0.8rem !important;
+}
+
+.fi-fo-field-wrp-label span {
+    font-weight: 600;
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────── */
+
+.fi-tabs {
+    border-radius: 1rem !important;
+    box-shadow: var(--gol-card-shadow) !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    background: rgba(255, 255, 255, 0.85) !important;
+}
+
+.dark .fi-tabs {
+    background: rgba(30, 18, 26, 0.85) !important;
+}
+
+.fi-tabs-item {
+    border-radius: 0.7rem !important;
+}
+
+.fi-tabs-item.fi-active {
+    background: linear-gradient(135deg, rgba(var(--primary-50), 1), rgba(var(--primary-100), 0.9)) !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--primary-200), 0.9);
+}
+
+.dark .fi-tabs-item.fi-active {
+    background: rgba(var(--primary-500), 0.14) !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--primary-400), 0.25);
+}
+
+/* ── Badges, modals, dropdowns ────────────────────────────────── */
+
+.fi-badge {
+    border-radius: 9999px !important;
+}
+
+.fi-modal-window {
+    border-radius: 1.5rem !important;
+}
+
+.fi-dropdown-panel {
+    border-radius: 1rem !important;
+    box-shadow: 0 0 0 1px rgba(120, 40, 70, 0.08), 0 24px 48px -16px rgba(60, 20, 40, 0.3) !important;
+}
+
+.fi-no-notification {
+    border-radius: 1rem !important;
+}
+
+/* Page entrance */
+.fi-page > section {
+    animation: gol-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes gol-rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Sign-in page
+   ════════════════════════════════════════════════════════════════ */
+
+.gol-auth-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+        radial-gradient(1200px 700px at 50% 120%, rgba(var(--gol-gold), 0.22), transparent 60%),
+        linear-gradient(160deg, #fff5f6 0%, #fde8ee 40%, #f9dbe5 70%, #f6e5d8 100%);
+}
+
+.dark .gol-auth-backdrop {
+    background:
+        radial-gradient(1200px 700px at 50% 120%, rgba(var(--gol-gold), 0.12), transparent 60%),
+        linear-gradient(160deg, #1a0815 0%, #2a0d22 55%, #1f0b17 100%);
+}
+
+.gol-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(70px);
+    opacity: 0.7;
+    animation: gol-drift 22s ease-in-out infinite alternate;
+}
+
+.gol-blob-1 {
+    width: 46vw; height: 46vw;
+    left: -12vw; top: -14vw;
+    background: radial-gradient(circle at 30% 30%, #fb7185, #e11d48 60%, transparent 70%);
+}
+
+.gol-blob-2 {
+    width: 38vw; height: 38vw;
+    right: -10vw; top: 18vh;
+    background: radial-gradient(circle at 60% 40%, #fbcfe8, #db2777 65%, transparent 72%);
+    animation-duration: 28s;
+    animation-delay: -6s;
+    opacity: 0.55;
+}
+
+.gol-blob-3 {
+    width: 34vw; height: 34vw;
+    left: 30vw; bottom: -18vw;
+    background: radial-gradient(circle, #fde6b0, #c8963e 60%, transparent 72%);
+    animation-duration: 26s;
+    animation-delay: -12s;
+    opacity: 0.5;
+}
+
+@keyframes gol-drift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(4vw, 3vh, 0) scale(1.08); }
+    100% { transform: translate3d(-3vw, 5vh, 0) scale(0.95); }
+}
+
+.gol-auth-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(159, 18, 57, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(159, 18, 57, 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at center, black 20%, transparent 70%);
+}
+
+.gol-float-heart {
+    position: absolute;
+    bottom: -8vh;
+    left: var(--x);
+    font-size: calc(1.4rem * var(--s));
+    color: rgba(225, 29, 72, 0.35);
+    animation: gol-rise-heart var(--d) linear infinite;
+    animation-delay: var(--delay);
+    text-shadow: 0 4px 18px rgba(225, 29, 72, 0.35);
+}
+
+@keyframes gol-rise-heart {
+    0% { transform: translate3d(0, 0, 0) rotate(-10deg); opacity: 0; }
+    10% { opacity: 1; }
+    50% { transform: translate3d(2.5vw, -55vh, 0) rotate(12deg); }
+    90% { opacity: 0.9; }
+    100% { transform: translate3d(-1.5vw, -115vh, 0) rotate(-6deg); opacity: 0; }
+}
+
+/* Story column */
+.gol-auth-story {
+    display: none;
+    position: absolute;
+    left: 4.5vw;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(25vw, 430px);
+    color: rgb(var(--gol-plum-900));
+}
+
+.dark .gol-auth-story {
+    color: #fff;
+}
+
+.gol-auth-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgb(var(--gol-gold));
+}
+
+.gol-auth-eyebrow span {
+    width: 2rem;
+    height: 1px;
+    background: currentColor;
+}
+
+.gol-auth-story h2 {
+    margin-top: 1.1rem;
+    font-family: var(--gol-display);
+    font-size: clamp(2.4rem, 3.4vw, 3.6rem);
+    line-height: 1.02;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+
+.gol-auth-story h2 em {
+    font-weight: 400;
+    background: linear-gradient(120deg, #e11d48, #be185d 50%, #c8963e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.gol-auth-lead {
+    margin-top: 1.1rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    opacity: 0.72;
+}
+
+.gol-auth-stats {
+    margin-top: 2rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+}
+
+.gol-auth-stats div {
+    padding: 0.85rem 0.8rem;
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 12px 30px -18px rgba(159, 18, 57, 0.4);
+    backdrop-filter: blur(8px);
+}
+
+.dark .gol-auth-stats div {
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.gol-auth-stats strong {
+    display: block;
+    font-size: 1.3rem;
+}
+
+.gol-auth-stats span {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    opacity: 0.75;
+}
+
+/* Polaroids */
+.gol-polaroid {
+    display: none;
+    position: absolute;
+    width: clamp(150px, 12vw, 200px);
+    padding: 0.7rem 0.7rem 0;
+    background: #fff;
+    border-radius: 0.4rem;
+    box-shadow: 0 30px 60px -25px rgba(76, 5, 25, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.03);
+    animation: gol-bob 9s ease-in-out infinite;
+}
+
+.gol-polaroid figcaption {
+    padding: 0.65rem 0 0.8rem;
+    text-align: center;
+    font-family: 'Segoe Script', 'Bradley Hand', 'Comic Sans MS', cursive;
+    font-size: 0.85rem;
+    color: #4c0519;
+}
+
+.gol-polaroid-photo {
+    aspect-ratio: 4 / 3;
+    border-radius: 0.2rem;
+    overflow: hidden;
+}
+
+.gol-polaroid-photo svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.gol-photo-sunset { background: linear-gradient(180deg, #fb7185 0%, #fda4af 45%, #fcd34d 100%); }
+.gol-photo-bloom { background: linear-gradient(135deg, #fbcfe8, #f9a8d4 50%, #c084fc); }
+.gol-photo-night { background: linear-gradient(180deg, #312e81, #6d28d9 70%, #be185d); }
+
+.gol-polaroid-1 { right: 15vw; top: 12vh; --r: 7deg; }
+.gol-polaroid-2 { right: 4vw; top: 38vh; --r: -6deg; animation-delay: -3s; }
+.gol-polaroid-3 { right: 13vw; bottom: 9vh; --r: 4deg; animation-delay: -6s; }
+
+@keyframes gol-bob {
+    0%, 100% { transform: rotate(var(--r)) translateY(0); }
+    50% { transform: rotate(calc(var(--r) * -0.4)) translateY(-14px); }
+}
+
+.gol-gift-float {
+    display: none;
+    position: absolute;
+    right: 27vw;
+    top: 7vh;
+    width: 64px;
+    filter: drop-shadow(0 16px 24px rgba(159, 18, 57, 0.35));
+    animation: gol-bob 7s ease-in-out infinite;
+    --r: -12deg;
+}
+
+@media (min-width: 1360px) {
+    .gol-auth-story,
+    .gol-polaroid,
+    .gol-gift-float {
+        display: block;
+    }
+}
+
+/* The sign-in card: frosted glass */
+.fi-simple-layout {
+    position: relative;
+    z-index: 1;
+}
+
+.fi-simple-main {
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(22px) saturate(1.6);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    border-radius: 1.75rem !important;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.9),
+        0 40px 80px -30px rgba(159, 18, 57, 0.45),
+        0 10px 30px -15px rgba(76, 5, 25, 0.2) !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    animation: gol-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dark .fi-simple-main {
+    background: rgba(30, 14, 24, 0.7) !important;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 80px -30px rgba(0, 0, 0, 0.8) !important;
+}
+
+.fi-simple-header .fi-logo {
+    margin-bottom: 0.5rem;
+}
+
+.gol-login-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.gol-heart {
+    display: inline-block;
+    color: rgb(var(--primary-500));
+    animation: gol-beat 1.6s ease-in-out infinite;
+}
+
+@keyframes gol-beat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.22); }
+    30% { transform: scale(0.96); }
+    45% { transform: scale(1.12); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Dashboard widgets
+   ════════════════════════════════════════════════════════════════ */
+
+.gol-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.75rem;
+    color: #fff;
+    background:
+        radial-gradient(600px 300px at 100% 0%, rgba(var(--gol-gold), 0.45), transparent 60%),
+        radial-gradient(500px 340px at 0% 100%, rgba(var(--primary-400), 0.55), transparent 60%),
+        linear-gradient(125deg, rgb(var(--gol-plum-900)) 0%, rgb(var(--primary-800)) 48%, rgb(var(--primary-600)) 100%);
+    box-shadow: 0 30px 60px -30px rgba(136, 19, 55, 0.7);
+}
+
+.gol-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 20px 20px;
+    mask-image: linear-gradient(90deg, transparent, black 60%);
+    pointer-events: none;
+}
+
+.gol-hero-ribbon {
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    width: 300px;
+    opacity: 0.18;
+    pointer-events: none;
+}
+
+.gol-hero h2 {
+    font-family: var(--gol-display);
+    letter-spacing: -0.025em;
+}
+
+.gol-hero h2 em {
+    font-weight: 400;
+    color: rgb(var(--gol-gold-light));
+}
+
+.gol-glass-tile {
+    border-radius: 1.1rem;
+    padding: 0.95rem 1rem;
+    background: rgba(255, 255, 255, 0.10);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(10px);
+    transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.gol-glass-tile:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.gol-glass-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.gol-glass-pill:hover {
+    background: rgba(255, 255, 255, 0.22);
+    transform: translateY(-1px);
+}
+
+.gol-glass-pill.is-solid {
+    background: #fff;
+    color: rgb(var(--primary-700));
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* Order journey pipeline */
+.gol-pipeline {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.gol-pipeline::before {
+    content: '';
+    position: absolute;
+    left: 7%;
+    right: 7%;
+    top: 1.75rem;
+    height: 3px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, rgb(var(--primary-200)), rgb(var(--primary-400)), rgb(var(--gol-gold)), rgb(52 211 153));
+    opacity: 0.6;
+}
+
+.gol-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0.25rem 0.25rem 0.6rem;
+    border-radius: 1rem;
+    transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.gol-stage:hover {
+    transform: translateY(-3px);
+    background: rgba(var(--primary-50), 0.9);
+}
+
+.dark .gol-stage:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.gol-stage-orb {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 9999px;
+    font-size: 1.35rem;
+    background: #fff;
+    box-shadow: 0 0 0 4px var(--gol-canvas), 0 0 0 5px rgba(var(--primary-200), 0.9), 0 12px 24px -12px rgba(159, 18, 57, 0.5);
+}
+
+.dark .gol-stage-orb {
+    background: #2a1622;
+    box-shadow: 0 0 0 4px #120910, 0 0 0 5px rgba(255, 255, 255, 0.08);
+}
+
+.gol-stage.is-hot .gol-stage-orb {
+    background: linear-gradient(135deg, rgb(var(--primary-500)), rgb(var(--primary-700)));
+    box-shadow: 0 0 0 4px var(--gol-canvas), 0 0 0 5px rgba(var(--primary-400), 1), 0 14px 28px -10px rgba(var(--primary-600), 0.8);
+}
+
+.gol-stage.is-hot .gol-stage-orb::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 9999px;
+    border: 2px solid rgba(var(--primary-400), 0.6);
+    animation: gol-ring 2.4s ease-out infinite;
+}
+
+@keyframes gol-ring {
+    0% { transform: scale(0.9); opacity: 1; }
+    100% { transform: scale(1.35); opacity: 0; }
+}
+
+.gol-stage-count {
+    margin-top: 0.65rem;
+    font-family: var(--gol-display);
+    font-size: 1.65rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+@media (max-width: 900px) {
+    .gol-pipeline {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        row-gap: 1.2rem;
+    }
+
+    .gol-pipeline::before {
+        display: none;
+    }
+}
+
+/* Low-stock meter */
+.gol-meter {
+    height: 0.45rem;
+    border-radius: 9999px;
+    background: rgba(var(--gray-200), 0.8);
+    overflow: hidden;
+}
+
+.dark .gol-meter {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.gol-meter > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, rgb(var(--danger-500)), rgb(var(--warning-400)));
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Order page: journey stepper, items, photos
+   ════════════════════════════════════════════════════════════════ */
+
+.gol-journey {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    overflow-x: auto;
+    padding: 0.25rem 0 0.5rem;
+}
+
+.gol-journey-step {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 6.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.gol-journey-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 1.15rem;
+    left: calc(50% + 1.4rem);
+    right: calc(-50% + 1.4rem);
+    height: 3px;
+    border-radius: 9999px;
+    background: rgba(var(--gray-200), 1);
+}
+
+.dark .gol-journey-step:not(:last-child)::after {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.gol-journey-step.is-done:not(:last-child)::after {
+    background: linear-gradient(90deg, rgb(var(--primary-500)), rgb(var(--primary-400)));
+}
+
+.gol-journey-dot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 9999px;
+    font-size: 1rem;
+    background: rgba(var(--gray-100), 1);
+    box-shadow: inset 0 0 0 1px rgba(var(--gray-200), 1);
+    filter: grayscale(1);
+    opacity: 0.65;
+}
+
+.dark .gol-journey-dot {
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.gol-journey-step.is-done .gol-journey-dot {
+    background: linear-gradient(135deg, rgb(var(--primary-500)), rgb(var(--primary-700)));
+    box-shadow: 0 8px 18px -8px rgba(var(--primary-600), 0.9);
+    filter: none;
+    opacity: 1;
+}
+
+.gol-journey-step.is-current .gol-journey-dot {
+    background: #fff;
+    box-shadow: 0 0 0 3px rgb(var(--primary-500)), 0 10px 22px -8px rgba(var(--primary-600), 0.9);
+    filter: none;
+    opacity: 1;
+    animation: gol-beat 2.4s ease-in-out infinite;
+}
+
+.dark .gol-journey-step.is-current .gol-journey-dot {
+    background: #2a1622;
+}
+
+.gol-photo-thumb {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 0.8rem;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 18px -12px rgba(60, 20, 40, 0.5);
+    transition: transform 0.25s ease;
+}
+
+.gol-photo-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.gol-photo-thumb:hover {
+    transform: translateY(-2px) rotate(-1deg);
+}
+
+.gol-photo-thumb:hover img {
+    transform: scale(1.08);
+}
+
+.gol-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    max-width: 100%;
+    padding: 0.35rem 0.7rem;
+    border-radius: 0.65rem;
+    font-size: 0.8rem;
+    background: rgba(var(--primary-50), 1);
+    box-shadow: inset 0 0 0 1px rgba(var(--primary-100), 1);
+}
+
+.dark .gol-chip {
+    background: rgba(var(--primary-500), 0.1);
+    box-shadow: inset 0 0 0 1px rgba(var(--primary-400), 0.2);
+}
+
+.gol-chip b {
+    font-weight: 600;
+    color: rgb(var(--primary-700));
+}
+
+.dark .gol-chip b {
+    color: rgb(var(--primary-300));
+}
+
+/* Product live preview card */
+.gol-preview-card {
+    overflow: hidden;
+    border-radius: 1.1rem;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(120, 40, 70, 0.08), 0 20px 40px -24px rgba(120, 30, 70, 0.45);
+}
+
+.dark .gol-preview-card {
+    background: #24131e;
+}
+
+.gol-preview-art {
+    position: relative;
+    aspect-ratio: 4 / 3.4;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.7), transparent 50%),
+        linear-gradient(135deg, #ffe4e6, #fbcfe8 50%, #fde68a);
+}
+
+.gol-preview-art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Accessibility: calm everything down for people who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}
