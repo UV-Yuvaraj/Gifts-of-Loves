@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Concerns\RestrictedToArea;
 use App\Filament\Resources\CategoryResource\Pages;
+use App\Filament\Resources\CategoryResource\RelationManagers;
 use App\Models\Category;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -73,6 +74,7 @@ class CategoryResource extends Resource
                     ]),
                 Forms\Components\Group::make()
                     ->columnSpan(['lg' => 1])
+                    ->extraAttributes(['class' => 'gol-aside'])
                     ->schema([
                         Forms\Components\Section::make('Cover image')
                             ->schema([
@@ -101,7 +103,7 @@ class CategoryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with('parent')->withCount('primaryProducts'))
+            ->modifyQueryUsing(fn ($query) => $query->with(['parent', 'children:id,parent_id'])->withCount('primaryProducts'))
             ->reorderable('sort_order')
             ->defaultSort('sort_order')
             ->columns([
@@ -120,10 +122,17 @@ class CategoryResource extends Resource
                     ->prefix('/category/')
                     ->color('gray')
                     ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('primary_products_count')
+                Tables\Columns\TextColumn::make('products_total')
                     ->label('Products')
+                    ->state(fn (Category $record) => static::productTotals()[$record->id] ?? 0)
+                    ->description(fn (Category $record) => $record->children->isNotEmpty() && $record->primary_products_count !== (static::productTotals()[$record->id] ?? 0)
+                        ? 'incl. sub-categories'
+                        : null)
                     ->badge()
-                    ->color('primary')
+                    ->color(fn ($state) => $state ? 'primary' : 'gray')
+                    ->icon('heroicon-m-eye')
+                    ->tooltip('See the products')
+                    ->url(fn (Category $record) => static::getUrl('edit', ['record' => $record]))
                     ->alignCenter(),
                 Tables\Columns\ToggleColumn::make('is_active')
                     ->label('Visible'),
@@ -144,6 +153,13 @@ class CategoryResource extends Resource
             ->paginated([25, 50, 100]);
     }
 
+    public static function getRelations(): array
+    {
+        return [
+            RelationManagers\ProductsRelationManager::class,
+        ];
+    }
+
     public static function getPages(): array
     {
         return [
@@ -151,5 +167,50 @@ class CategoryResource extends Resource
             'create' => Pages\CreateCategory::route('/create'),
             'edit' => Pages\EditCategory::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * Products per category, counting its direct sub-categories and extra-category listings,
+     * worked out for the whole table in 4 queries (instead of 2+ per row).
+     *
+     * @return array<int, int>
+     */
+    public static function productTotals(): array
+    {
+        // Worked out once per request (the table asks for every row).
+        static $memo = [null, []];
+        if ($memo[0] === spl_object_id(request())) {
+            return $memo[1];
+        }
+
+        $totals = (function () {
+            $children = \Illuminate\Support\Facades\DB::table('categories')->pluck('parent_id', 'id')
+                ->filter()->groupBy(fn ($parent) => $parent, preserveKeys: true)->map->keys();
+
+            // product ids sitting directly in each category (primary or extra listing)
+            $direct = [];
+            foreach (\App\Models\Product::query()->whereNotNull('primary_category_id')->pluck('primary_category_id', 'id') as $product => $category) {
+                $direct[$category][$product] = true;
+            }
+            foreach (\Illuminate\Support\Facades\DB::table('category_product')->get(['category_id', 'product_id']) as $row) {
+                $direct[$row->category_id][$row->product_id] = true;
+            }
+
+            // Same rule as the Products tab: the category itself plus its direct sub-categories.
+            return \Illuminate\Support\Facades\DB::table('categories')->pluck('id')
+                ->mapWithKeys(function ($id) use ($children, $direct) {
+                    $ids = $direct[$id] ?? [];
+                    foreach ($children[$id] ?? [] as $child) {
+                        $ids += $direct[$child] ?? [];
+                    }
+
+                    return [$id => count($ids)];
+                })
+                ->all();
+        })();
+
+        $memo = [spl_object_id(request()), $totals];
+
+        return $totals;
     }
 }

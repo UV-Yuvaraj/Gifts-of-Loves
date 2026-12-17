@@ -6,6 +6,7 @@ use App\Enums\AdminRole;
 use App\Enums\BannerPosition;
 use App\Enums\CollectionType;
 use App\Enums\CouponType;
+use App\Enums\DeliveryEvent;
 use App\Enums\DiscountScope;
 use App\Enums\DiscountType;
 use App\Enums\FieldType;
@@ -19,6 +20,8 @@ use App\Models\AutoDiscount;
 use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Coupon;
+use App\Models\DeliveryPartner;
+use App\Models\DeliveryReview;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCollection;
@@ -42,6 +45,20 @@ class DemoSeeder extends Seeder
         ['#a5b4fc', '#4338ca'], ['#86efac', '#15803d'],
     ];
 
+    /** A few real-looking pincodes per city, so riders' areas match customers. */
+    private const PINCODES = [
+        'Chennai' => ['600001', '600017', '600028', '600040', '600042'],
+        'Coimbatore' => ['641001', '641002', '641011', '641018', '641045'],
+        'Madurai' => ['625001', '625002', '625020'],
+        'Bengaluru' => ['560001', '560034', '560038', '560095'],
+        'Hyderabad' => ['500001', '500032', '500081'],
+        'Mumbai' => ['400001', '400050', '400076'],
+        'Pune' => ['411001', '411038'],
+        'Kochi' => ['682001', '682020'],
+        'Delhi' => ['110001', '110017', '110092'],
+        'Jaipur' => ['302001', '302017'],
+    ];
+
     public function run(): void
     {
         if (app()->isProduction() || Product::exists()) {
@@ -54,13 +71,103 @@ class DemoSeeder extends Seeder
         Admin::firstOrCreate(['email' => 'manager@giftsofloves.in'], ['name' => 'Meera Manager', 'password' => 'password', 'role' => AdminRole::Manager]);
         Admin::firstOrCreate(['email' => 'orders@giftsofloves.in'], ['name' => 'Ravi Packer', 'password' => 'password', 'role' => AdminRole::OrderStaff]);
 
+        $this->deliveryTeam();
         $products = $this->products();
         $customers = $this->customers();
         $coupons = $this->promotions();
         $this->collections($products);
         $this->banners();
         $this->orders($products, $customers, $coupons);
+        $this->deliveryStory();
         $this->reviews($products, $customers);
+    }
+
+    // ── Delivery team ────────────────────────────────────────────
+
+    private function deliveryTeam(): void
+    {
+        $riders = [
+            ['Karthik Selvam', '9842012345', 'Bike', 'TN 66 K 4521', ['Coimbatore'], true],
+            ['Anitha Raj', '9843098765', 'Scooter', 'TN 37 AB 1180', ['Madurai'], true],
+            ['Suresh Babu', '9940011223', 'Bike', 'TN 09 CX 7788', ['Chennai'], true],
+            ['Imran Khan', '9886055443', 'Van', 'KA 03 MN 2210', ['Bengaluru', 'Hyderabad'], false],
+        ];
+
+        foreach ($riders as [$name, $phone, $vehicle, $number, $cities, $openBox]) {
+            $rider = DeliveryPartner::create([
+                'name' => $name,
+                'phone' => $phone,
+                'vehicle_type' => $vehicle,
+                'vehicle_number' => $number,
+                'notes' => $openBox ? 'Careful with fragile gifts.' : null,
+                // Demo only: every rider can sign in to /rider with their phone and "password".
+                'can_login' => true,
+                'password' => 'password',
+            ]);
+
+            foreach ($cities as $city) {
+                foreach (self::PINCODES[$city] as $pincode) {
+                    $rider->pincodes()->create(['pincode' => $pincode]);
+                }
+            }
+        }
+    }
+
+    /** Give delivered / on-the-road orders a believable delivery log, some open-box checks and ratings. */
+    private function deliveryStory(): void
+    {
+        $orders = Order::query()
+            ->whereNotNull('delivery_partner_id')
+            ->whereIn('status', [OrderStatus::Shipped->value, OrderStatus::OutForDelivery->value, OrderStatus::Delivered->value])
+            ->with('deliveryLogs')
+            ->get();
+
+        foreach ($orders as $i => $order) {
+            $start = $order->placed_at->copy()->addDays(2)->setTime(10, 15);
+            $order->deliveryLogs()->update(['created_at' => $order->placed_at, 'updated_at' => $order->placed_at]);
+
+            if ($i % 3 === 0 && $order->openBoxBlockers()->isEmpty()) {
+                $order->forceFill(['open_box_delivery' => true, 'open_box_fee' => $order->openBoxDefaultFee()])->saveQuietly();
+            }
+
+            $steps = [[DeliveryEvent::PickedUp, null, 0]];
+
+            if ($order->status !== OrderStatus::Shipped) {
+                $steps[] = [DeliveryEvent::OutForDelivery, null, 1];
+            }
+
+            if ($order->status === OrderStatus::Delivered) {
+                if ($i % 5 === 1) {
+                    $steps[] = [DeliveryEvent::Attempted, 'Customer not reachable, will retry tomorrow.', 2];
+                }
+                if ($order->open_box_delivery) {
+                    $steps[] = [DeliveryEvent::OpenBoxAccepted, 'Customer checked the print and accepted.', 3];
+                    $order->forceFill(['open_box_result' => 'accepted'])->saveQuietly();
+                }
+                $steps[] = [DeliveryEvent::Delivered, $i % 4 === 0 ? 'Handed to the customer’s mother.' : null, 3];
+            }
+
+            foreach ($steps as [$event, $note, $offset]) {
+                $at = $start->copy()->addDays($offset)->addMinutes(mt_rand(0, 300));
+                $log = $order->deliveryLogs()->create(['delivery_partner_id' => $order->delivery_partner_id, 'event' => $event, 'note' => $note]);
+                $log->forceFill(['created_at' => $at, 'updated_at' => $at])->saveQuietly();
+            }
+
+            if ($order->status === OrderStatus::Delivered && $i % 3 !== 2) {
+                DeliveryReview::create([
+                    'order_id' => $order->id,
+                    'delivery_partner_id' => $order->delivery_partner_id,
+                    'user_id' => $order->user_id,
+                    'rating' => fake()->randomElement([5, 5, 5, 4, 4, 3]),
+                    'comment' => fake()->optional(0.6)->randomElement([
+                        'Very polite, called before coming.',
+                        'Delivered on time and the box was perfect.',
+                        'Waited while I checked the gift. Thank you!',
+                        'A bit late but very friendly.',
+                    ]),
+                ]);
+            }
+        }
     }
 
     // ── Artwork ──────────────────────────────────────────────────
@@ -159,6 +266,9 @@ SVG;
                 'production_days' => $madeToOrder ? mt_rand(2, 4) : null,
                 'track_stock' => ! $madeToOrder,
                 'stock_qty' => $stock,
+                // Most gifts can be checked at the door; a few are sealed.
+                'open_box_allowed' => $i % 5 !== 2,
+                'open_box_fee' => $i % 7 === 0 ? 79 : null,
                 'is_featured' => $i % 4 === 0,
                 'status' => $i === 21 ? ProductStatus::Draft : ProductStatus::Active,
                 'created_at' => now()->subDays(mt_rand(5, 120)),
@@ -199,6 +309,14 @@ SVG;
                 'password' => 'password',
                 'email_verified_at' => $joined,
                 'status' => $i === 7 ? 'blocked' : 'active',
+                // Most customers share a birthday; two of them have it this week.
+                'date_of_birth' => match (true) {
+                    $i === 2 => today()->subYears(29)->toDateString(),
+                    $i === 5 => today()->addDays(3)->subYears(34)->toDateString(),
+                    $i % 4 === 3 => null,
+                    default => Carbon::create(mt_rand(1968, 2004), mt_rand(1, 12), mt_rand(1, 28))->toDateString(),
+                },
+                'birthday_wishes' => $i !== 11,
             ]);
             $user->forceFill(['created_at' => $joined])->saveQuietly();
 
@@ -214,7 +332,7 @@ SVG;
                     'Bengaluru' => 'Karnataka', 'Hyderabad' => 'Telangana', 'Mumbai', 'Pune' => 'Maharashtra',
                     'Kochi' => 'Kerala', 'Delhi' => 'Delhi', default => 'Rajasthan',
                 },
-                'pincode' => (string) mt_rand(110001, 641999),
+                'pincode' => fake()->randomElement(self::PINCODES[$city]),
                 'is_default' => true,
             ]);
 
@@ -249,6 +367,18 @@ SVG;
         ProductCollection::create(['name' => 'New Arrivals', 'type' => CollectionType::Rule, 'rules' => ['new_within_days' => 45], 'banner_image' => $this->art('New Arrivals', '🌟', 3, 'collections', w: 1200, h: 500), 'sort_order' => 2]);
         $best = ProductCollection::create(['name' => 'Best Sellers', 'type' => CollectionType::Manual, 'banner_image' => $this->art('Best Sellers', '🏆', 5, 'collections', w: 1200, h: 500), 'sort_order' => 3]);
         $best->products()->attach(collect($products)->take(6)->pluck('id'));
+
+        // A coupon that works only on the Valentine collection.
+        Coupon::create([
+            'code' => 'VALENTINE15',
+            'description' => 'Only on the Valentine’s Day Edition collection',
+            'type' => CouponType::Percent,
+            'value' => 15,
+            'max_discount' => 250,
+            'applies_to' => 'collections',
+            'starts_at' => now()->subDays(10),
+            'ends_at' => now()->addDays(50),
+        ])->collections()->attach($valentine->id);
     }
 
     private function banners(): void

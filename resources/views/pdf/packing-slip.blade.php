@@ -19,7 +19,7 @@
 </head>
 <body>
     <table style="margin:0"><tr>
-        <td style="border:0;padding:0"><h1>{{ $store['name'] }}</h1><span class="muted">Packing slip</span></td>
+        <td style="border:0;padding:0">@if ($store['logo'])<img src="{{ $store['logo'] }}" alt="" style="max-height:46px;max-width:160px;margin-bottom:4px;display:block">@endif<h1>{{ $store['name'] }}</h1><span class="muted">Packing slip</span></td>
         <td style="border:0;padding:0;text-align:right"><b style="font-size:16px">{{ $order->order_number }}</b><br><span class="muted">{{ $order->placed_at?->format('d M Y') }}</span></td>
     </tr></table>
 

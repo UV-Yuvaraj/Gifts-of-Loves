@@ -76,6 +76,18 @@ class CustomerResource extends Resource
                     Forms\Components\TextInput::make('name')->required()->maxLength(255),
                     Forms\Components\TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
                     Forms\Components\TextInput::make('phone')->tel()->maxLength(20)->unique(ignoreRecord: true),
+                    Forms\Components\DatePicker::make('date_of_birth')
+                        ->label('Date of birth')
+                        ->native(false)
+                        ->displayFormat('j M Y')
+                        ->maxDate(today()->subYears(5))
+                        ->minDate(today()->subYears(110))
+                        ->prefixIcon('heroicon-m-cake'),
+                    Forms\Components\Toggle::make('birthday_wishes')
+                        ->label('Send birthday wishes')
+                        ->helperText('The customer can turn this off from their account.')
+                        ->default(true)
+                        ->inline(false),
                     Forms\Components\ToggleButtons::make('status')
                         ->options(UserStatus::class)
                         ->icons([UserStatus::Active->value => 'heroicon-m-check-circle', UserStatus::Blocked->value => 'heroicon-m-no-symbol'])
@@ -122,6 +134,19 @@ class CustomerResource extends Resource
                     ->since()
                     ->sortable()
                     ->placeholder('Never'),
+                Tables\Columns\TextColumn::make('date_of_birth')
+                    ->label('Birthday')
+                    ->date('j M')
+                    ->icon('heroicon-m-cake')
+                    ->color(fn (User $record) => $record->daysToBirthday() === 0 ? 'primary' : null)
+                    ->description(fn (User $record) => match ($days = $record->daysToBirthday()) {
+                        null => null,
+                        0 => 'Today 🎉',
+                        1 => 'Tomorrow',
+                        default => $days <= 30 ? "In {$days} days" : null,
+                    })
+                    ->sortable()
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('status')
                     ->badge(),
                 Tables\Columns\TextColumn::make('created_at')
@@ -138,6 +163,26 @@ class CustomerResource extends Resource
                         true: fn (Builder $query) => $query->has('orders'),
                         false: fn (Builder $query) => $query->doesntHave('orders'),
                     ),
+                Tables\Filters\SelectFilter::make('birthday')
+                    ->label('Birthday')
+                    ->options([
+                        'today' => 'Today',
+                        'week' => 'In the next 7 days',
+                        'month' => 'This month',
+                        'unknown' => 'Not known yet',
+                    ])
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        'today' => $query->whereMonth('date_of_birth', today()->month)->whereDay('date_of_birth', today()->day),
+                        'week' => $query->whereNotNull('date_of_birth')->where(function (Builder $query) {
+                            foreach (range(0, 6) as $offset) {
+                                $day = today()->addDays($offset);
+                                $query->orWhere(fn (Builder $query) => $query->whereMonth('date_of_birth', $day->month)->whereDay('date_of_birth', $day->day));
+                            }
+                        }),
+                        'month' => $query->whereMonth('date_of_birth', today()->month),
+                        'unknown' => $query->whereNull('date_of_birth'),
+                        default => $query,
+                    }),
                 Tables\Filters\TrashedFilter::make(),
             ])
             ->actions([
@@ -186,6 +231,7 @@ class CustomerResource extends Resource
                 Infolists\Components\Section::make('Saved addresses')
                     ->icon('heroicon-o-map-pin')
                     ->columnSpan(['lg' => 1])
+                    ->extraAttributes(['class' => 'gol-aside'])
                     ->schema([
                         Infolists\Components\RepeatableEntry::make('addresses')
                             ->hiddenLabel()

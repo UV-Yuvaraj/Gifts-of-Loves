@@ -41,6 +41,11 @@ class ShippingService
                 'expected_delivery_at' => isset($data['expected_delivery_at']) ? Carbon::parse($data['expected_delivery_at']) : null,
             ]);
 
+            // The courier's date becomes the order's promised date.
+            if ($shipment->expected_delivery_at) {
+                $order->forceFill(['expected_delivery_at' => $shipment->expected_delivery_at])->save();
+            }
+
             $shipment->events()->create([
                 'status' => 'Shipped',
                 'description' => "Handed over to {$shipment->courier_name}".($shipment->awb_number ? " (AWB {$shipment->awb_number})" : ''),

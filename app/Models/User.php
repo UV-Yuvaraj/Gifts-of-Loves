@@ -14,7 +14,7 @@ class User extends Authenticatable
 {
     use LogsAdminActivity, Notifiable, SoftDeletes;
 
-    protected $fillable = ['name', 'email', 'phone', 'password', 'avatar', 'status'];
+    protected $fillable = ['name', 'email', 'phone', 'date_of_birth', 'birthday_wishes', 'password', 'avatar', 'status'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -25,7 +25,31 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
+            'date_of_birth' => 'date',
+            'birthday_wishes' => 'boolean',
+            'last_birthday_wish_year' => 'integer',
         ];
+    }
+
+    /** Days until the next birthday (0 = today), or null if we don't know it. */
+    public function daysToBirthday(): ?int
+    {
+        if (! $this->date_of_birth) {
+            return null;
+        }
+
+        $today = today();
+        $next = $this->date_of_birth->copy()->year($today->year);
+
+        if ($this->date_of_birth->format('m-d') === '02-29' && ! $today->isLeapYear()) {
+            $next = $today->copy()->month(2)->day(28);
+        }
+
+        if ($next->lt($today)) {
+            $next->addYear();
+        }
+
+        return (int) $today->diffInDays($next);
     }
 
     public function isBlocked(): bool

@@ -160,11 +160,19 @@ class CouponResource extends Resource
                                     ->multiple()
                                     ->preload()
                                     ->visible(fn (Get $get) => static::appliesTo($get) === CouponAppliesTo::Categories),
+                                Forms\Components\Select::make('collections')
+                                    ->relationship('collections', 'name')
+                                    ->multiple()
+                                    ->preload()
+                                    ->searchable()
+                                    ->helperText('Works with hand-picked and rule-based collections: products that join a collection later are covered too.')
+                                    ->visible(fn (Get $get) => static::appliesTo($get) === CouponAppliesTo::Collections),
                             ]),
                     ]),
 
                 Forms\Components\Group::make()
                     ->columnSpan(['lg' => 1])
+                    ->extraAttributes(['class' => 'gol-aside'])
                     ->schema([
                         Forms\Components\Section::make('Preview')
                             ->icon('heroicon-o-eye')

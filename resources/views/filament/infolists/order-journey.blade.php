@@ -14,7 +14,7 @@
 
     $currentIndex = $steps->search($status);
     $offPath = $currentIndex === false;
-    $expected = $order->latestShipment?->expected_delivery_at;
+    $expected = in_array($order->deliverByState(), ['delivered', 'closed'], true) ? null : $order->deliver_by;
 
     $banner = match ($status) {
         OrderStatus::PendingPayment => ['⏳', 'Waiting for payment', 'The customer has not finished paying yet. Unpaid orders are released after 30 minutes.', 'bg-gray-50 text-gray-700 ring-gray-200 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10'],
@@ -64,7 +64,7 @@
                 @if ($reached)
                     {{ $times[$step->value]->format('j M, g:i A') }}
                 @elseif ($step === OrderStatus::Delivered && $expected)
-                    Expected {{ $expected->format('j M') }}
+                    By {{ $expected->format('D, j M') }}
                 @elseif ($current)
                     Now
                 @endif

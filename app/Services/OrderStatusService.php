@@ -53,6 +53,11 @@ class OrderStatusService
                 $this->adjustStock($order, -1);
             }
 
+            // Paid and confirmed: fix the promised date (the items are known by now).
+            if ($to === OrderStatus::Confirmed && ! $order->expected_delivery_at) {
+                $order->expected_delivery_at = app(DeliveryDateService::class)->estimate($order);
+            }
+
             $order->save();
 
             if ($to === OrderStatus::Delivered) {
@@ -67,6 +72,11 @@ class OrderStatusService
                 'notify_customer' => $notify,
             ]);
         });
+
+        // Still no rider (e.g. the pincode got a rider after the order was placed)? Try again.
+        if (! $order->delivery_partner_id && in_array($to, DeliveryAssignmentService::OPEN_STATUSES, true)) {
+            app(DeliveryAssignmentService::class)->autoAssign($order);
+        }
 
         if ($notify && $order->user && ! $order->user->trashed()) {
             $order->user->notify(new OrderStatusChanged($order, $to, $note));

@@ -43,7 +43,39 @@ class Setting extends Model
         'announcement_bg' => '#9f1239',
         'email_footer' => 'Made with love by the Gifts of Loves team.',
         'email_signoff' => 'With love, Team Gifts of Loves',
+        'store_logo' => '',
+        'open_box_enabled' => '1',
+        'open_box_fee' => '0',
+        'delivery_days' => '2',
+        'birthday_wishes_enabled' => '1',
+        'birthday_channel' => 'email',
+        'birthday_subject' => 'Happy birthday, {name}! 🎂',
+        'birthday_message' => "Happy birthday, {name}! 🎉\nWishing you a year full of love and little surprises. From all of us at {store}.",
+        'birthday_coupon' => '',
     ];
+
+    /** Public URL of the uploaded shop logo, or null. */
+    public static function logoUrl(): ?string
+    {
+        $path = static::get('store_logo');
+
+        return $path && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url($path)
+            : null;
+    }
+
+    /** The logo inlined as a data URI (for PDFs, which should not fetch files over HTTP). */
+    public static function logoDataUri(): ?string
+    {
+        $path = static::get('store_logo');
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+
+        if (! $path || ! $disk->exists($path)) {
+            return null;
+        }
+
+        return 'data:'.($disk->mimeType($path) ?: 'image/png').';base64,'.base64_encode($disk->get($path));
+    }
 
     public static function get(string $key, mixed $default = null): mixed
     {

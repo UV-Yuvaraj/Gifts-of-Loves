@@ -19,7 +19,7 @@ class ProductCollection extends Model
 
     protected $table = 'collections';
 
-    protected $fillable = ['name', 'slug', 'description', 'type', 'rules', 'banner_image', 'starts_at', 'ends_at', 'is_active', 'sort_order'];
+    protected $fillable = ['name', 'slug', 'description', 'type', 'rules', 'discount_percent', 'banner_image', 'starts_at', 'ends_at', 'is_active', 'sort_order'];
 
     protected $casts = [
         'type' => CollectionType::class,
@@ -27,12 +27,43 @@ class ProductCollection extends Model
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'is_active' => 'boolean',
+        'discount_percent' => 'decimal:2',
     ];
 
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'collection_product', 'collection_id', 'product_id')
-            ->withPivot('sort_order');
+            ->withPivot(['sort_order', 'discount_percent'])
+            ->orderByPivot('sort_order');
+    }
+
+    /** Coupons that work only on this collection's products. */
+    public function coupons(): BelongsToMany
+    {
+        return $this->belongsToMany(Coupon::class, 'coupon_collection', 'collection_id', 'coupon_id');
+    }
+
+    /** Extra % off this product gets inside the collection. */
+    public function discountFor(Product $product): float
+    {
+        if ($this->type === CollectionType::Rule) {
+            return (float) $this->discount_percent;
+        }
+
+        $pivot = $product->pivot ?? $this->products()->whereKey($product->getKey())->first()?->pivot;
+
+        return (float) ($pivot?->discount_percent ?? 0);
+    }
+
+    /** The product's price inside this collection (selling price minus the collection %), rounded to the rupee. */
+    public static function priceAfter(float $sellingPrice, float $percent): float
+    {
+        return (float) round($sellingPrice * (1 - min(max($percent, 0), 90) / 100));
+    }
+
+    public function collectionPrice(Product $product): float
+    {
+        return static::priceAfter((float) $product->price, $this->discountFor($product));
     }
 
     /** Products in this collection: hand-picked, or matched by the rules. */

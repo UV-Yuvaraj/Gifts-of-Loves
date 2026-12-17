@@ -13,9 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         // Admin-only routes outside Filament (photo previews, downloads) send guests to the admin login.
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*')
-            ? route('filament.admin.auth.login')
-            : url('/login'));
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->is('admin', 'admin/*') => route('filament.admin.auth.login'),
+            $request->is('rider', 'rider/*') => route('filament.rider.auth.login'),
+            default => url('/login'),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

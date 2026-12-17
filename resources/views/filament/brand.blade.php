@@ -1,4 +1,8 @@
+@php($logo = \App\Models\Setting::logoUrl())
 <div class="gol-brand">
+    @if ($logo)
+        <img src="{{ $logo }}" alt="" class="gol-brand-mark gol-brand-logo">
+    @else
     <svg class="gol-brand-mark" viewBox="0 0 48 48" aria-hidden="true">
         <defs>
             <linearGradient id="golMarkBg" x1="0" y1="0" x2="1" y2="1">
@@ -18,8 +22,9 @@
         <rect x="22.3" y="18" width="3.4" height="20" fill="url(#golMarkGold)" />
         <path d="M24 20.2c-5.6-3.4-7.6-6.6-5.6-8.6 1.6-1.6 4.2-1 5.6 1.4 1.4-2.4 4-3 5.6-1.4 2 2 0 5.2-5.6 8.6z" fill="url(#golMarkGold)" />
     </svg>
+    @endif
     <span class="gol-brand-words">
         <span class="gol-brand-text">Gifts <em>of</em> Loves</span>
-        <span class="gol-brand-sub">Studio</span>
+        <span class="gol-brand-sub">{{ $sub ?? 'Studio' }}</span>
     </span>
 </div>

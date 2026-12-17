@@ -21,6 +21,7 @@ class Product extends Model
         'name', 'slug', 'sku', 'short_description', 'description', 'primary_category_id',
         'price', 'compare_at_price', 'cost_price', 'gst_rate', 'weight_grams', 'dimensions',
         'is_made_to_order', 'production_days', 'track_stock', 'stock_qty', 'allow_cod',
+        'open_box_allowed', 'open_box_fee',
         'is_featured', 'status', 'seo_title', 'seo_description',
     ];
 
@@ -33,6 +34,8 @@ class Product extends Model
         'is_made_to_order' => 'boolean',
         'track_stock' => 'boolean',
         'allow_cod' => 'boolean',
+        'open_box_allowed' => 'boolean',
+        'open_box_fee' => 'decimal:2',
         'is_featured' => 'boolean',
         'status' => ProductStatus::class,
         'avg_rating' => 'decimal:2',

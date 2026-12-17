@@ -237,6 +237,7 @@ class ProductResource extends Resource
 
                 Forms\Components\Group::make()
                     ->columnSpan(['lg' => 1])
+                    ->extraAttributes(['class' => 'gol-aside'])
                     ->schema([
                         Forms\Components\Section::make('Shop preview')
                             ->icon('heroicon-o-eye')
@@ -275,6 +276,7 @@ class ProductResource extends Resource
                                 Forms\Components\Select::make('primary_category_id')
                                     ->label('Main category')
                                     ->options(fn () => Category::treeOptions())
+                                    ->default(fn () => Category::whereKey(request()->integer('category'))->value('id'))
                                     ->searchable()
                                     ->required()
                                     ->live(),
@@ -331,6 +333,26 @@ class ProductResource extends Resource
                                         ? 'Not available: this gift is personalized.'
                                         : 'Off by default. Prepaid is safer.')
                                     ->disabled(fn (Get $get) => count($get('personalizationFields') ?? []) > 0),
+                            ]),
+
+                        Forms\Components\Section::make('Open-box delivery')
+                            ->icon('heroicon-o-cube-transparent')
+                            ->description('The rider opens the parcel at the door so the customer can check the gift before accepting it.')
+                            ->schema([
+                                Forms\Components\Toggle::make('open_box_allowed')
+                                    ->label('Can be opened at the door')
+                                    ->helperText(fn () => \App\Models\Setting::get('open_box_enabled') == '1'
+                                        ? 'Leave off for sealed, fragile or perishable gifts (cakes, hampers, flowers).'
+                                        : 'Open-box is switched off for the whole store in Settings › Delivery.')
+                                    ->live(),
+                                Forms\Components\TextInput::make('open_box_fee')
+                                    ->label('Open-box fee')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->prefix('₹')
+                                    ->placeholder(fn () => (string) (float) \App\Models\Setting::get('open_box_fee', 0))
+                                    ->helperText('Empty = the store fee from Settings. 0 = free.')
+                                    ->visible(fn (Get $get) => (bool) $get('open_box_allowed')),
                             ]),
 
                         Forms\Components\Section::make('Shipping')

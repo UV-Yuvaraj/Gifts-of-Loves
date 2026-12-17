@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Dashboard;
 use Filament\Http\Middleware\Authenticate;
@@ -35,7 +36,7 @@ class AdminPanelProvider extends PanelProvider
             ->authPasswordBroker('admins')
             ->login(Login::class)
             ->passwordReset()
-            ->profile(isSimple: false)
+            ->profile(EditProfile::class, isSimple: false)
 
             // ── Look & feel ──────────────────────────────────────
             ->brandName('Gifts of Loves')
@@ -87,7 +88,7 @@ class AdminPanelProvider extends PanelProvider
                 <link rel="preconnect" href="https://fonts.bunny.net">
                 <link href="https://fonts.bunny.net/css?family=fraunces:400,500,600,700&display=swap" rel="stylesheet">
             HTML))
-            ->renderHook(PanelsRenderHook::BODY_START, fn () => request()->routeIs('filament.admin.auth.*')
+            ->renderHook(PanelsRenderHook::BODY_START, fn () => request()->routeIs('filament.admin.auth.*') && ! request()->routeIs('filament.admin.auth.profile')
                 ? view('filament.auth.backdrop')
                 : '')
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.sidebar-footer'))

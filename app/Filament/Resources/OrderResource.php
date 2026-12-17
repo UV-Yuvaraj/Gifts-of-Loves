@@ -7,7 +7,9 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Filament\Concerns\RestrictedToArea;
 use App\Filament\Resources\OrderResource\Pages;
+use App\Models\DeliveryPartner;
 use App\Models\Order;
+use App\Services\DeliveryAssignmentService;
 use App\Services\OrderStatusService;
 use App\Support\AdminAccess;
 use DomainException;
@@ -91,7 +93,7 @@ class OrderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'personalizations'])->withCount('items'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'personalizations', 'deliveryPartner', 'latestShipment', 'items.product'])->withCount('items'))
             ->columns([
                 Tables\Columns\TextColumn::make('order_number')
                     ->label('Order')
@@ -148,6 +150,26 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('payment_status')
                     ->label('Payment')
                     ->badge(),
+                Tables\Columns\TextColumn::make('expected_delivery_at')
+                    ->label('Deliver by')
+                    ->state(fn (Order $record) => in_array($record->deliverByState(), ['delivered', 'closed'], true) ? null : $record->deliver_by)
+                    ->date('D, j M')
+                    ->placeholder(fn (Order $record) => $record->delivered_at ? 'Delivered' : '—')
+                    ->icon(fn (Order $record) => $record->deliverByState() === 'late' ? 'heroicon-m-exclamation-triangle' : 'heroicon-m-calendar-days')
+                    ->color(fn (Order $record) => match ($record->deliverByState()) {
+                        'late' => 'danger',
+                        'today' => 'warning',
+                        'tomorrow' => 'primary',
+                        default => 'gray',
+                    })
+                    ->sortable(query: fn (Builder $query, string $direction) => $query->orderByRaw('expected_delivery_at is null')->orderBy('expected_delivery_at', $direction))
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('deliveryPartner.name')
+                    ->label('Rider')
+                    ->icon('heroicon-m-user-circle')
+                    ->placeholder('No rider')
+                    ->description(fn (Order $record) => $record->open_box_delivery ? 'Open-box' : null)
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->sortable(),
@@ -183,6 +205,25 @@ class OrderResource extends Resource
 
                         return $indicators;
                     }),
+                Tables\Filters\SelectFilter::make('delivery_partner_id')
+                    ->label('Rider')
+                    ->relationship('deliveryPartner', 'name')
+                    ->searchable()
+                    ->preload(),
+                Tables\Filters\Filter::make('late')
+                    ->label('Late (past deliver-by date)')
+                    ->toggle()
+                    ->query(fn (Builder $query) => $query->whereNull('delivered_at')
+                        ->whereDate('expected_delivery_at', '<', today())
+                        ->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::Refunded->value, OrderStatus::PaymentFailed->value])),
+                Tables\Filters\Filter::make('no_rider')
+                    ->label('No rider yet')
+                    ->toggle()
+                    ->query(fn (Builder $query) => $query->whereNull('delivery_partner_id')),
+                Tables\Filters\Filter::make('open_box')
+                    ->label('Open-box delivery')
+                    ->toggle()
+                    ->query(fn (Builder $query) => $query->where('open_box_delivery', true)),
                 Tables\Filters\Filter::make('has_photos')
                     ->label('Has customer photos')
                     ->toggle()
@@ -240,6 +281,36 @@ class OrderResource extends Resource
                             ->title("{$done} ".str('order')->plural($done)." moved to “{$to->getLabel()}”")
                             ->body($skipped ? "{$skipped} skipped because that change is not allowed from their current status." : null)
                             ->{$skipped ? 'warning' : 'success'}()
+                            ->send();
+                    })
+                    ->deselectRecordsAfterCompletion(),
+                Tables\Actions\BulkAction::make('bulk_rider')
+                    ->label('Assign rider')
+                    ->icon('heroicon-m-user-plus')
+                    ->form([
+                        Forms\Components\Select::make('delivery_partner_id')
+                            ->label('Rider')
+                            ->options(fn () => DeliveryPartner::active()->orderBy('name')->pluck('name', 'id'))
+                            ->required(),
+                    ])
+                    ->action(function (Collection $records, array $data) {
+                        $rider = DeliveryPartner::findOrFail($data['delivery_partner_id']);
+                        $records->each(fn (Order $order) => app(DeliveryAssignmentService::class)->assign($order, $rider, by: AdminAccess::admin()));
+                        Notification::make()->title($records->count().' '.str('order')->plural($records->count()).' given to '.$rider->name)->success()->send();
+                    })
+                    ->deselectRecordsAfterCompletion(),
+                Tables\Actions\BulkAction::make('bulk_auto_rider')
+                    ->label('Assign by pincode')
+                    ->icon('heroicon-m-bolt')
+                    ->requiresConfirmation()
+                    ->modalDescription('Orders without a rider go to whoever covers their pincode. Orders that already have a rider are left alone.')
+                    ->action(function (Collection $records) {
+                        $done = $records->filter(fn (Order $order) => ! $order->delivery_partner_id && app(DeliveryAssignmentService::class)->autoAssign($order))->count();
+                        $left = $records->count() - $done;
+                        Notification::make()
+                            ->title("{$done} ".str('order')->plural($done).' assigned')
+                            ->body($left ? "{$left} skipped: already had a rider, or nobody covers the pincode." : null)
+                            ->{$left ? 'warning' : 'success'}()
                             ->send();
                     })
                     ->deselectRecordsAfterCompletion(),
@@ -301,6 +372,7 @@ class OrderResource extends Resource
                     ]),
                 Infolists\Components\Group::make()
                     ->columnSpan(['lg' => 1])
+                    ->extraAttributes(['class' => 'gol-aside'])
                     ->schema([
                         Infolists\Components\Section::make('Customer')
                             ->icon('heroicon-o-user')
@@ -344,7 +416,14 @@ class OrderResource extends Resource
                                     ->hiddenLabel()
                                     ->view('filament.infolists.order-totals'),
                             ]),
-                        Infolists\Components\Section::make('Delivery')
+                        Infolists\Components\Section::make('Rider & delivery log')
+                            ->icon('heroicon-o-user-circle')
+                            ->schema([
+                                Infolists\Components\ViewEntry::make('delivery')
+                                    ->hiddenLabel()
+                                    ->view('filament.infolists.order-delivery'),
+                            ]),
+                        Infolists\Components\Section::make('Courier')
                             ->icon('heroicon-o-truck')
                             ->visible(fn (Order $record) => $record->shipments->isNotEmpty())
                             ->schema([

@@ -39,3 +39,10 @@ Artisan::command('orders:release-unpaid', function (OrderStatusService $statuses
 })->purpose('Mark unpaid orders as failed and release their stock');
 
 Schedule::command('orders:release-unpaid')->everyFiveMinutes();
+
+Artisan::command('customers:birthday-wishes', function (\App\Services\BirthdayWishService $wishes) {
+    ['sent' => $sent, 'skipped' => $skipped] = $wishes->sendForToday();
+    $this->info("Birthday wishes sent: {$sent}".($skipped ? ", skipped: {$skipped} (no email/phone for the chosen channel, or SMS not configured)" : ''));
+})->purpose('Send today’s automatic birthday wishes');
+
+Schedule::command('customers:birthday-wishes')->dailyAt('09:00');

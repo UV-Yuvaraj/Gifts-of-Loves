@@ -9,6 +9,7 @@ enum CouponAppliesTo: string implements HasLabel
     case All = 'all';
     case Products = 'products';
     case Categories = 'categories';
+    case Collections = 'collections';
 
     public function getLabel(): string
     {
@@ -16,6 +17,7 @@ enum CouponAppliesTo: string implements HasLabel
             self::All => 'Every product',
             self::Products => 'Specific products',
             self::Categories => 'Specific categories',
+            self::Collections => 'Specific collections',
         };
     }
 }

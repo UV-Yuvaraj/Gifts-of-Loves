@@ -20,6 +20,11 @@ return [
             'driver' => 'session',
             'provider' => 'admins',
         ],
+        // Delivery riders: their own small app at /rider (phone + password).
+        'rider' => [
+            'driver' => 'session',
+            'provider' => 'riders',
+        ],
     ],
 
     'providers' => [
@@ -30,6 +35,10 @@ return [
         'admins' => [
             'driver' => 'eloquent',
             'model' => App\Models\Admin::class,
+        ],
+        'riders' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\DeliveryPartner::class,
         ],
     ],
 

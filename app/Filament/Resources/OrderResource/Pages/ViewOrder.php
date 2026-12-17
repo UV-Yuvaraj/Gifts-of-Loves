@@ -2,6 +2,13 @@
 
 namespace App\Filament\Resources\OrderResource\Pages;
 
+use App\Enums\DeliveryEvent;
+use App\Filament\Resources\DeliveryPartnerResource\RelationManagers\ReviewsRelationManager;
+use App\Models\DeliveryPartner;
+use App\Models\DeliveryReview;
+use App\Models\Setting;
+use App\Services\DeliveryAssignmentService;
+use App\Services\DeliveryDateService;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\OrderResource;
@@ -43,7 +50,7 @@ class ViewOrder extends ViewRecord
         /** @var Order $order */
         $order = parent::resolveRecord($key);
 
-        return $order->load(['user', 'items.personalizations', 'statusHistory.changedBy', 'payments', 'refunds', 'shipments.events', 'invoice']);
+        return $order->load(['user', 'items.personalizations', 'statusHistory.changedBy', 'payments', 'refunds', 'shipments.events', 'invoice', 'deliveryPartner', 'deliveryLogs.admin', 'deliveryLogs.partner', 'deliveryReview']);
     }
 
     protected function getHeaderActions(): array
@@ -51,6 +58,17 @@ class ViewOrder extends ViewRecord
         return [
             $this->updateStatusAction(),
             $this->addTrackingAction(),
+            Actions\ActionGroup::make([
+                $this->assignRiderAction(),
+                $this->deliveryStepAction(),
+                $this->deliveryDateAction(),
+                $this->openBoxAction(),
+                $this->deliveryFeedbackAction(),
+            ])
+                ->label('Delivery')
+                ->icon('heroicon-m-map-pin')
+                ->button()
+                ->color('sky'),
             Actions\ActionGroup::make([
                 $this->downloadPhotosAction(),
                 Actions\Action::make('invoice')
@@ -145,7 +163,7 @@ class ViewOrder extends ViewRecord
                     ->label('Expected delivery')
                     ->native(false)
                     ->minDate(today())
-                    ->default(now()->addDays(4)),
+                    ->default(fn () => $this->record->deliver_by?->isFuture() ? $this->record->deliver_by : now()->addDays(2)),
                 Forms\Components\Toggle::make('notify')
                     ->label('Email the customer')
                     ->default(true),
@@ -256,6 +274,162 @@ class ViewOrder extends ViewRecord
                 $statuses->transition($this->record, OrderStatus::Cancelled, $data['reason'], true, AdminAccess::admin());
                 $this->refreshRecord();
                 Notification::make()->title('Order cancelled')->success()->send();
+            });
+    }
+
+    protected function assignRiderAction(): Actions\Action
+    {
+        return Actions\Action::make('assignRider')
+            ->label(fn () => $this->record->delivery_partner_id ? 'Change rider' : 'Assign rider')
+            ->icon('heroicon-m-user-plus')
+            ->modalHeading('Who delivers this order?')
+            ->modalDescription(fn () => 'Ships to pincode '.($this->record->shipping_pincode ?? '—')
+                .(($auto = DeliveryPartner::forPincode($this->record->shipping_pincode)) ? " · usually {$auto->name}" : ' · nobody covers it yet'))
+            ->fillForm(fn () => ['delivery_partner_id' => $this->record->delivery_partner_id])
+            ->form([
+                Forms\Components\Select::make('delivery_partner_id')
+                    ->label('Rider')
+                    ->placeholder('No rider')
+                    ->options(fn () => DeliveryPartner::active()
+                        ->withCount('openOrders')
+                        ->orderBy('name')
+                        ->get()
+                        ->mapWithKeys(fn (DeliveryPartner $rider) => [$rider->id => "{$rider->name} · {$rider->open_orders_count} on hand".($rider->rating_count ? ' · ★ '.number_format((float) $rider->rating_avg, 1) : '')]))
+                    ->searchable(),
+                Forms\Components\TextInput::make('note')->label('Note (optional)'),
+            ])
+            ->action(function (array $data, DeliveryAssignmentService $delivery) {
+                $rider = filled($data['delivery_partner_id']) ? DeliveryPartner::find($data['delivery_partner_id']) : null;
+                $delivery->assign($this->record, $rider, $data['note'] ?? null, AdminAccess::admin());
+                $this->refreshRecord();
+                Notification::make()->title($rider ? "Given to {$rider->name}" : 'Rider removed')->success()->send();
+            });
+    }
+
+    protected function deliveryStepAction(): Actions\Action
+    {
+        return Actions\Action::make('deliveryStep')
+            ->label('Log a delivery step')
+            ->icon('heroicon-m-clipboard-document-check')
+            ->modalHeading('What happened on the road?')
+            ->modalDescription('“Out for delivery” and “Delivered” also update the order status and email the customer.')
+            ->form([
+                Forms\Components\Radio::make('event')
+                    ->hiddenLabel()
+                    ->options(collect(DeliveryEvent::manual())
+                        ->reject(fn (DeliveryEvent $event) => ! $this->record->open_box_delivery && in_array($event, [DeliveryEvent::OpenBoxAccepted, DeliveryEvent::OpenBoxRejected], true))
+                        ->mapWithKeys(fn (DeliveryEvent $event) => [$event->value => $event->getLabel()]))
+                    ->required()
+                    ->columns(2),
+                Forms\Components\Textarea::make('note')
+                    ->label('Note')
+                    ->rows(2)
+                    ->placeholder('e.g. Customer not home, will retry tomorrow 11 AM'),
+            ])
+            ->action(function (array $data, DeliveryAssignmentService $delivery) {
+                $event = DeliveryEvent::from($data['event']);
+                $delivery->record($this->record, $event, $data['note'] ?? null, AdminAccess::admin());
+                $this->refreshRecord();
+                Notification::make()->title($event->getLabel())->body('Saved in the delivery log.')->success()->send();
+            });
+    }
+
+    protected function deliveryDateAction(): Actions\Action
+    {
+        return Actions\Action::make('deliveryDate')
+            ->label('Change “deliver by” date')
+            ->icon('heroicon-m-calendar-days')
+            ->visible(fn () => $this->record->delivered_at === null)
+            ->modalHeading('When should this reach the customer?')
+            ->modalDescription(fn () => 'Worked out from the items: '.app(DeliveryDateService::class)->estimate($this->record)->format('l, j M').'. The rider sees this date.')
+            ->fillForm(fn () => ['expected_delivery_at' => $this->record->deliver_by])
+            ->form([
+                Forms\Components\DatePicker::make('expected_delivery_at')
+                    ->label('Deliver by')
+                    ->native(false)
+                    ->displayFormat('D, j M Y')
+                    ->required(),
+                Forms\Components\TextInput::make('note')->label('Reason (optional)')->placeholder('e.g. Customer asked for Saturday'),
+            ])
+            ->action(function (array $data, DeliveryAssignmentService $delivery) {
+                $date = \Illuminate\Support\Carbon::parse($data['expected_delivery_at']);
+                $this->record->update(['expected_delivery_at' => $date]);
+                $delivery->log($this->record, DeliveryEvent::Note, 'Deliver-by date set to '.$date->format('D, j M').(filled($data['note'] ?? null) ? ' · '.$data['note'] : ''), AdminAccess::admin());
+                $this->refreshRecord();
+                Notification::make()->title('Deliver by '.$date->format('l, j M'))->success()->send();
+            });
+    }
+
+    protected function openBoxAction(): Actions\Action
+    {
+        return Actions\Action::make('openBox')
+            ->label(fn () => $this->record->open_box_delivery ? 'Open-box: turn off' : 'Open-box: turn on')
+            ->icon('heroicon-m-cube-transparent')
+            // Turning it on needs every gift in the parcel to allow it (set on each product).
+            ->disabled(fn () => ! $this->record->open_box_delivery && ! $this->record->openBoxAvailable())
+            ->tooltip(fn () => $this->record->open_box_delivery || $this->record->openBoxAvailable() ? null : (
+                Setting::get('open_box_enabled') == '1'
+                    ? 'Not for this order: '.$this->record->openBoxBlockers()->implode(', ').' can’t be opened at the door (see the product’s Open-box setting).'
+                    : 'Open-box is switched off in Settings › Delivery.'
+            ))
+            ->modalHeading('Open-box delivery')
+            ->modalDescription('The rider opens the parcel in front of the customer, who checks it before accepting. Changing the fee here does not change what was already paid: collect any difference at the door.')
+            ->fillForm(fn () => [
+                'open_box_delivery' => ! $this->record->open_box_delivery,
+                'open_box_fee' => $this->record->open_box_delivery ? $this->record->open_box_fee : $this->record->openBoxDefaultFee(),
+            ])
+            ->form([
+                Forms\Components\Toggle::make('open_box_delivery')->label('Open-box delivery for this order')->live(),
+                Forms\Components\TextInput::make('open_box_fee')
+                    ->label('Fee')
+                    ->numeric()
+                    ->minValue(0)
+                    ->prefix('₹')
+                    ->helperText('Suggested from the gifts in this order. 0 = free.')
+                    ->visible(fn (Forms\Get $get) => (bool) $get('open_box_delivery')),
+            ])
+            ->action(function (array $data, DeliveryAssignmentService $delivery) {
+                $on = (bool) $data['open_box_delivery'];
+                $this->record->update([
+                    'open_box_delivery' => $on,
+                    'open_box_fee' => $on ? (float) ($data['open_box_fee'] ?? 0) : 0,
+                    'open_box_result' => $on ? $this->record->open_box_result : null,
+                ]);
+                $delivery->log($this->record, DeliveryEvent::Note, $on
+                    ? 'Open-box delivery turned on'.((float) ($data['open_box_fee'] ?? 0) > 0 ? ' · fee '.inr($data['open_box_fee']) : ' · free')
+                    : 'Open-box delivery turned off', AdminAccess::admin());
+                $this->refreshRecord();
+                Notification::make()->title($on ? 'Open-box delivery on' : 'Open-box delivery off')->success()->send();
+            });
+    }
+
+    protected function deliveryFeedbackAction(): Actions\Action
+    {
+        return Actions\Action::make('deliveryFeedback')
+            ->label('Customer’s delivery rating')
+            ->icon('heroicon-m-star')
+            ->visible(fn () => $this->record->delivery_partner_id !== null)
+            ->modalHeading(fn () => 'How was the delivery by '.$this->record->deliveryPartner?->name.'?')
+            ->fillForm(fn () => [
+                'rating' => $this->record->deliveryReview?->rating ?? 5,
+                'comment' => $this->record->deliveryReview?->comment,
+            ])
+            ->form([
+                ReviewsRelationManager::ratingField(),
+                Forms\Components\Textarea::make('comment')->label('What the customer said')->rows(3),
+            ])
+            ->action(function (array $data) {
+                DeliveryReview::updateOrCreate(
+                    ['order_id' => $this->record->id],
+                    [
+                        'delivery_partner_id' => $this->record->delivery_partner_id,
+                        'user_id' => $this->record->user_id,
+                        'rating' => (int) $data['rating'],
+                        'comment' => $data['comment'] ?? null,
+                    ],
+                );
+                $this->refreshRecord();
+                Notification::make()->title('Delivery rating saved')->success()->send();
             });
     }
 

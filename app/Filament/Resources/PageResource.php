@@ -56,6 +56,7 @@ class PageResource extends Resource
                     ]),
                 Forms\Components\Group::make()
                     ->columnSpan(['lg' => 1])
+                    ->extraAttributes(['class' => 'gol-aside'])
                     ->schema([
                         Forms\Components\Section::make('Publishing')
                             ->schema([

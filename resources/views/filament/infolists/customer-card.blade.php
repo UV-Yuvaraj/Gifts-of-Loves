@@ -28,6 +28,14 @@
         <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
             {{ $tier[0] }} {{ $tier[1] }} · since {{ $customer->created_at->format('M Y') }}
         </p>
+        @if ($customer->date_of_birth)
+            @php($days = $customer->daysToBirthday())
+            <p class="ml-1 mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-3 py-1 text-xs font-semibold text-gold-700 dark:bg-gold-500/10 dark:text-gold-300">
+                🎂 {{ $customer->date_of_birth->format('j F') }}
+                · {{ $days === 0 ? 'Today!' : ($days === 1 ? 'tomorrow' : "in {$days} days") }}
+                @unless ($customer->birthday_wishes) · wishes off @endunless
+            </p>
+        @endif
     </div>
 </div>
 

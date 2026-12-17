@@ -17,4 +17,10 @@ return [
         'password' => env('SHIPROCKET_PASSWORD'),
     ],
 
+    // SMS (India). Each message needs a DLT-approved template on MSG91.
+    'msg91' => [
+        'auth_key' => env('MSG91_AUTH_KEY'),
+        'birthday_template_id' => env('MSG91_BIRTHDAY_TEMPLATE_ID'),
+    ],
+
 ];

@@ -76,6 +76,8 @@ class AdminPanelTest extends TestCase
             'staff' => ['/admin/staff'],
             'activity log' => ['/admin/activity-log'],
             'profile' => ['/admin/profile'],
+            'delivery team' => ['/admin/delivery-team'],
+            'new rider' => ['/admin/delivery-team/create'],
         ];
     }
 
@@ -101,6 +103,72 @@ class AdminPanelTest extends TestCase
         $this->get(Resources\CollectionResource::getUrl('edit', ['record' => 1]))->assertOk();
         $this->get(Resources\CouponResource::getUrl('edit', ['record' => 1]))->assertOk();
         $this->get(Resources\PageResource::getUrl('edit', ['record' => 1]))->assertOk();
+        $this->get(Resources\DeliveryPartnerResource::getUrl('edit', ['record' => 1]))->assertOk();
+
+        foreach (\App\Models\ProductCollection::all() as $collection) {
+            $this->get(Resources\CollectionResource::getUrl('edit', ['record' => $collection]))
+                ->assertOk()
+                ->assertSee($collection->type === \App\Enums\CollectionType::Rule ? 'gol-collection-preview' : 'gol-price-totals', false);
+        }
+    }
+
+    public function test_collection_prices_and_coupons_are_saved(): void
+    {
+        $this->actingAs($this->superAdmin(), 'admin');
+
+        $collection = \App\Models\ProductCollection::where('type', 'manual')->has('products', '>=', 2)->firstOrFail();
+        [$first, $second] = $collection->products()->take(2)->get()->all();
+        $coupon = \App\Models\Coupon::where('applies_to', 'all')->firstOrFail();
+
+        $page = \Livewire\Livewire::test(Resources\CollectionResource\Pages\EditCollection::class, ['record' => $collection->getRouteKey()]);
+
+        // Give the second product 2% off, move it to the top, and link a coupon.
+        $rows = $page->get('data.pricing');
+        $keys = array_keys($rows);
+        $secondKey = collect($rows)->search(fn ($row) => (int) $row['product_id'] === $second->id);
+        $rows[$secondKey]['discount_percent'] = 2;
+        $ordered = [$secondKey => $rows[$secondKey]] + $rows;
+
+        $page->set('data.pricing', $ordered)
+            ->set('data.coupons', [(string) $coupon->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $pivot = $collection->products()->whereKey($second->id)->first()->pivot;
+        $this->assertEquals(2.0, (float) $pivot->discount_percent);
+        $this->assertSame(0, (int) $pivot->sort_order);
+        $this->assertSame($second->id, $collection->products()->first()->id);
+        $this->assertEquals(\App\Models\ProductCollection::priceAfter((float) $second->price, 2), $collection->fresh()->collectionPrice($collection->products()->whereKey($second->id)->first()));
+        $this->assertSame(\App\Enums\CouponAppliesTo::Collections, $coupon->fresh()->applies_to);
+        $this->assertTrue($coupon->fresh()->collections->contains($collection));
+    }
+
+    public function test_profile_page_has_no_login_backdrop(): void
+    {
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->get('/admin/profile')
+            ->assertOk()
+            ->assertSee('Change password')
+            ->assertDontSee('gol-auth-backdrop', false);
+    }
+
+    public function test_category_page_lists_its_products(): void
+    {
+        $product = Product::with('primaryCategory')->firstOrFail();
+        $category = $product->primaryCategory;
+        $parent = $category->parent;
+
+        $this->actingAs($this->superAdmin(), 'admin');
+
+        $this->get(Resources\CategoryResource::getUrl('edit', ['record' => $category]))->assertOk();
+
+        // Products tab of its own category, and of the parent (sub-category products count there too).
+        foreach (array_filter([$category, $parent]) as $owner) {
+            \Livewire\Livewire::test(Resources\CategoryResource\RelationManagers\ProductsRelationManager::class, [
+                'ownerRecord' => $owner,
+                'pageClass' => Resources\CategoryResource\Pages\EditCategory::class,
+            ])->assertCanSeeTableRecords([$product]);
+        }
     }
 
     public function test_order_staff_only_see_orders(): void

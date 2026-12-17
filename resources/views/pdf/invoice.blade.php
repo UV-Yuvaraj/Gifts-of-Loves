@@ -27,7 +27,7 @@
 <body>
 <div class="band">
     <table><tr>
-        <td><h1>{{ $store['name'] }}</h1><p>{{ $store['tagline'] }}</p></td>
+        <td>@if ($store['logo'])<img src="{{ $store['logo'] }}" alt="" style="max-height:46px;max-width:160px;margin-bottom:4px;display:block">@endif<h1>{{ $store['name'] }}</h1><p>{{ $store['tagline'] }}</p></td>
         <td class="r"><h1 style="font-size:16px">TAX INVOICE</h1><p>{{ $invoice->invoice_number }} · {{ $invoice->issued_at->format('d M Y') }}</p></td>
     </tr></table>
 </div>

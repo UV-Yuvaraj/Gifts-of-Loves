@@ -36,7 +36,7 @@ class Settings extends Page
 
     public ?array $data = [];
 
-    private const BOOLEANS = ['gst_inclusive', 'cod_enabled'];
+    private const BOOLEANS = ['gst_inclusive', 'cod_enabled', 'open_box_enabled', 'birthday_wishes_enabled'];
 
     public function mount(): void
     {
@@ -64,6 +64,20 @@ class Settings extends Page
                             ->icon('heroicon-m-building-storefront')
                             ->columns(2)
                             ->schema([
+                                Forms\Components\FileUpload::make('store_logo')
+                                    ->label('Shop logo')
+                                    ->helperText('Square works best (at least 256 × 256). PNG with a transparent background, JPG, WebP or SVG. Used in the admin, on invoices and packing slips.')
+                                    ->image()
+                                    ->imageEditor()
+                                    ->imageEditorAspectRatios([null, '1:1'])
+                                    ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'])
+                                    ->maxSize(2048)
+                                    ->disk('public')
+                                    ->directory('branding')
+                                    ->visibility('public')
+                                    ->imagePreviewHeight('120')
+                                    ->panelLayout('compact')
+                                    ->columnSpanFull(),
                                 Forms\Components\TextInput::make('store_name')->required(),
                                 Forms\Components\TextInput::make('store_tagline'),
                                 Forms\Components\TextInput::make('store_email')->email()->label('Support email'),
@@ -124,6 +138,73 @@ class Settings extends Page
                                 Forms\Components\TextInput::make('order_alert_email')
                                     ->label('Send new-order alerts to')
                                     ->email(),
+                            ]),
+
+                        Forms\Components\Tabs\Tab::make('Delivery')
+                            ->icon('heroicon-m-truck')
+                            ->columns(2)
+                            ->schema([
+                                Forms\Components\Placeholder::make('delivery_help')
+                                    ->hiddenLabel()
+                                    ->content(new HtmlString('<p class="text-sm text-gray-500 dark:text-gray-400">Riders and the pincodes they cover are set up in <b>Sales → Delivery team</b>. New orders go to the rider who covers the pincode, unless the team picks someone on the order.</p>'))
+                                    ->columnSpanFull(),
+                                Forms\Components\TextInput::make('delivery_days')
+                                    ->label('Days to deliver after packing')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(30)
+                                    ->suffix('days')
+                                    ->helperText('Used for each order’s “Deliver by” date: order date + making time + these days (Sundays skipped).')
+                                    ->columnSpanFull(),
+                                Forms\Components\Toggle::make('open_box_enabled')
+                                    ->label('Offer open-box delivery')
+                                    ->helperText('The rider opens the parcel in front of the customer, who checks it before accepting.')
+                                    ->live()
+                                    ->columnSpanFull(),
+                                Forms\Components\TextInput::make('open_box_fee')
+                                    ->label('Open-box fee')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->prefix('₹')
+                                    ->helperText('0 = free.')
+                                    ->visible(fn (Forms\Get $get) => (bool) $get('open_box_enabled')),
+                            ]),
+
+                        Forms\Components\Tabs\Tab::make('Birthdays')
+                            ->icon('heroicon-m-cake')
+                            ->columns(2)
+                            ->schema([
+                                Forms\Components\Toggle::make('birthday_wishes_enabled')
+                                    ->label('Send birthday wishes automatically')
+                                    ->helperText('Every morning at 9 AM, customers whose birthday is today get a wish (once a year, and only if they have not turned it off).')
+                                    ->live()
+                                    ->columnSpanFull(),
+                                Forms\Components\Radio::make('birthday_channel')
+                                    ->label('Send by')
+                                    ->options([
+                                        'email' => 'Email',
+                                        'sms' => 'SMS',
+                                        'both' => 'Email and SMS',
+                                    ])
+                                    ->descriptions([
+                                        'sms' => \App\Services\SmsGateway::isConfigured() ? 'Via MSG91.' : 'MSG91 keys are not in .env yet: SMS will be skipped.',
+                                    ])
+                                    ->inline()
+                                    ->inlineLabel(false)
+                                    ->columnSpanFull(),
+                                Forms\Components\TextInput::make('birthday_subject')
+                                    ->label('Email subject')
+                                    ->columnSpanFull(),
+                                Forms\Components\Textarea::make('birthday_message')
+                                    ->label('Message')
+                                    ->rows(4)
+                                    ->helperText('For email. Use {name} for the customer’s first name, {store} for the shop name and {coupon} for the coupon code. SMS uses your DLT-approved MSG91 template (MSG91_BIRTHDAY_TEMPLATE_ID in .env) with the variables name and coupon.')
+                                    ->columnSpanFull(),
+                                Forms\Components\Select::make('birthday_coupon')
+                                    ->label('Birthday coupon (optional)')
+                                    ->options(fn () => \App\Models\Coupon::query()->where('is_active', true)->orderBy('code')->pluck('code', 'code'))
+                                    ->searchable()
+                                    ->helperText('Mentioned in the wish as {coupon}.'),
                             ]),
 
                         Forms\Components\Tabs\Tab::make('Emails')

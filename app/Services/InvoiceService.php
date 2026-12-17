@@ -54,6 +54,7 @@ class InvoiceService
             'order' => $order,
             'store' => [
                 'name' => Setting::get('store_name'),
+                'logo' => Setting::logoDataUri(),
                 'tagline' => Setting::get('store_tagline'),
                 'email' => Setting::get('store_email'),
                 'phone' => Setting::get('store_phone'),

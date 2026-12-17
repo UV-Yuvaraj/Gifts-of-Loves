@@ -6,7 +6,14 @@ use App\Enums\CollectionType;
 use App\Filament\Concerns\RestrictedToArea;
 use App\Filament\Resources\CollectionResource\Pages;
 use App\Models\Category;
+use App\Enums\CouponAppliesTo;
+use App\Enums\ProductStatus;
+use App\Models\Coupon;
+use App\Models\Product;
 use App\Models\ProductCollection;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -86,38 +93,218 @@ class CollectionResource extends Resource
                             ]),
 
                         Forms\Components\Section::make('Hand-picked products')
+                            ->icon('heroicon-o-hand-raised')
+                            ->description('Pick gifts, then give each one an extra % off inside this collection. Drag rows to set the order customers see.')
                             ->hidden(fn (Get $get) => static::isRule($get))
+                            ->headerActions([
+                                Forms\Components\Actions\Action::make('addCategory')
+                                    ->label('Add a category')
+                                    ->icon('heroicon-m-squares-plus')
+                                    ->link()
+                                    ->modalWidth('md')
+                                    ->modalHeading('Add every product from a category')
+                                    ->modalSubmitActionLabel('Add them')
+                                    ->form([
+                                        Forms\Components\Select::make('category_id')
+                                            ->label('Category')
+                                            ->options(fn () => Category::treeOptions())
+                                            ->searchable()
+                                            ->required(),
+                                        Forms\Components\Toggle::make('only_live')->label('Only live products')->default(true),
+                                    ])
+                                    ->action(function (array $data, Get $get, Set $set) {
+                                        $ids = Product::query()
+                                            ->where(fn (Builder $query) => $query
+                                                ->where('primary_category_id', $data['category_id'])
+                                                ->orWhereHas('categories', fn (Builder $query) => $query->where('categories.id', $data['category_id'])))
+                                            ->when($data['only_live'] ?? false, fn (Builder $query) => $query->where('status', ProductStatus::Active))
+                                            ->pluck('id')
+                                            ->map(fn ($id) => (string) $id);
+
+                                        $all = collect($get('products') ?? [])->map(fn ($id) => (string) $id)->merge($ids)->unique()->values()->all();
+                                        $set('products', $all);
+                                        static::syncPricingRows($all, $get, $set);
+                                    }),
+                                Forms\Components\Actions\Action::make('discountAll')
+                                    ->label('Apply % to all')
+                                    ->icon('heroicon-m-receipt-percent')
+                                    ->link()
+                                    ->modalWidth('sm')
+                                    ->modalHeading('Same discount for every product')
+                                    ->modalSubmitActionLabel('Apply')
+                                    ->visible(fn (Get $get) => filled($get('products')))
+                                    ->form([
+                                        Forms\Components\TextInput::make('percent')
+                                            ->label('Extra % off')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(90)
+                                            ->step(0.5)
+                                            ->suffix('%')
+                                            ->default(2)
+                                            ->required(),
+                                    ])
+                                    ->action(function (array $data, Get $get, Set $set) {
+                                        $set('pricing', collect($get('pricing') ?? [])
+                                            ->map(fn (array $row) => [...$row, 'discount_percent' => (float) $data['percent']])
+                                            ->all());
+                                    }),
+                                Forms\Components\Actions\Action::make('clearProducts')
+                                    ->label('Clear')
+                                    ->icon('heroicon-m-x-mark')
+                                    ->color('gray')
+                                    ->link()
+                                    ->requiresConfirmation()
+                                    ->modalHeading('Remove every product from this collection?')
+                                    ->visible(fn (Get $get) => filled($get('products')))
+                                    ->action(function (Set $set) {
+                                        $set('products', []);
+                                        $set('pricing', []);
+                                    }),
+                            ])
                             ->schema([
+                                // Which gifts (chips with thumbnails). Saved together with the pricing rows below.
                                 Forms\Components\Select::make('products')
                                     ->hiddenLabel()
-                                    ->relationship('products', 'name')
+                                    ->placeholder('Search gifts by name or SKU to add…')
                                     ->multiple()
                                     ->searchable()
-                                    ->preload(),
+                                    ->allowHtml()
+                                    ->getSearchResultsUsing(fn (string $search) => Product::query()
+                                        ->with('primaryImage')
+                                        ->where(fn (Builder $query) => $query->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))
+                                        ->orderBy('name')
+                                        ->limit(30)
+                                        ->get()
+                                        ->mapWithKeys(fn (Product $product) => [$product->id => static::productOption($product)])
+                                        ->all())
+                                    ->getOptionLabelsUsing(fn (array $values) => Product::query()
+                                        ->with('primaryImage')
+                                        ->whereKey($values)
+                                        ->get()
+                                        ->mapWithKeys(fn (Product $product) => [$product->id => static::productOption($product)])
+                                        ->all())
+                                    ->options(fn () => Product::query()->with('primaryImage')->orderBy('name')->limit(40)->get()
+                                        ->mapWithKeys(fn (Product $product) => [$product->id => static::productOption($product)])
+                                        ->all())
+                                    ->live()
+                                    ->afterStateUpdated(fn (?array $state, Get $get, Set $set) => static::syncPricingRows($state ?? [], $get, $set))
+                                    ->loadStateFromRelationshipsUsing(fn (Forms\Components\Select $component, ProductCollection $record) => $component->state(
+                                        $record->products()->pluck('products.id')->map(fn ($id) => (string) $id)->all()
+                                    ))
+                                    ->dehydrated(false),
+
+                                // One row per gift: MRP and selling price (read-only), the collection %, the collection price.
+                                Forms\Components\Repeater::make('pricing')
+                                    ->hiddenLabel()
+                                    ->addable(false)
+                                    ->deletable(false)
+                                    ->reorderable()
+                                    ->reorderableWithDragAndDrop()
+                                    ->extraAttributes(['class' => 'gol-pricing'])
+                                    ->columns(['default' => 2, 'md' => 12])
+                                    ->visible(fn (Get $get) => filled($get('products')))
+                                    ->schema([
+                                        Forms\Components\Hidden::make('product_id'),
+                                        Forms\Components\Placeholder::make('gift')
+                                            ->hiddenLabel()
+                                            ->content(fn (Get $get) => static::productCell(static::product($get('product_id'))))
+                                            ->columnSpan(['default' => 2, 'md' => 4]),
+                                        Forms\Components\Placeholder::make('mrp')
+                                            ->label('MRP')
+                                            ->content(fn (Get $get) => ($product = static::product($get('product_id')))
+                                                ? inr($product->compare_at_price ?: $product->price)
+                                                : '—')
+                                            ->columnSpan(['default' => 1, 'md' => 2]),
+                                        Forms\Components\Placeholder::make('selling')
+                                            ->label('Selling price')
+                                            ->content(fn (Get $get) => ($product = static::product($get('product_id'))) ? inr($product->price) : '—')
+                                            ->columnSpan(['default' => 1, 'md' => 2]),
+                                        Forms\Components\TextInput::make('discount_percent')
+                                            ->label('Extra % off')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(90)
+                                            ->step(0.5)
+                                            ->suffix('%')
+                                            ->default(0)
+                                            ->live(debounce: 500)
+                                            ->columnSpan(['default' => 1, 'md' => 2]),
+                                        Forms\Components\Placeholder::make('final')
+                                            ->label('Collection price')
+                                            ->content(fn (Get $get) => static::finalCell(static::product($get('product_id')), (float) $get('discount_percent')))
+                                            ->columnSpan(['default' => 1, 'md' => 2]),
+                                    ])
+                                    ->loadStateFromRelationshipsUsing(fn (Forms\Components\Repeater $component, ProductCollection $record) => $component->state(
+                                        $record->products()->get()->mapWithKeys(fn (Product $product) => [
+                                            (string) Str::uuid() => [
+                                                'product_id' => (string) $product->id,
+                                                'discount_percent' => (float) $product->pivot->discount_percent,
+                                            ],
+                                        ])->all()
+                                    ))
+                                    ->saveRelationshipsUsing(fn (ProductCollection $record, ?array $state) => $record->products()->sync(
+                                        collect($state ?? [])->values()->mapWithKeys(fn (array $row, int $i) => [
+                                            (int) $row['product_id'] => [
+                                                'sort_order' => $i,
+                                                'discount_percent' => min(max((float) ($row['discount_percent'] ?? 0), 0), 90),
+                                            ],
+                                        ])->all()
+                                    ))
+                                    ->dehydrated(false),
+
+                                Forms\Components\Placeholder::make('totals')
+                                    ->hiddenLabel()
+                                    ->content(fn (Get $get) => static::totals($get('pricing') ?? []))
+                                    ->visible(fn (Get $get) => filled($get('products'))),
                             ]),
 
                         Forms\Components\Section::make('Rules')
-                            ->description('Products matching ALL of these join automatically.')
+                            ->icon('heroicon-o-bolt')
+                            ->description('Products matching ALL of these join automatically, and leave when they stop matching.')
                             ->visible(fn (Get $get) => static::isRule($get))
                             ->columns(2)
                             ->schema([
-                                Forms\Components\TextInput::make('rules.price_lte')->label('Price up to')->numeric()->prefix('₹')->placeholder('e.g. 299'),
-                                Forms\Components\TextInput::make('rules.price_gte')->label('Price from')->numeric()->prefix('₹'),
+                                Forms\Components\TextInput::make('rules.price_lte')->label('Price up to')->numeric()->prefix('₹')->placeholder('e.g. 299')->live(onBlur: true),
+                                Forms\Components\TextInput::make('rules.price_gte')->label('Price from')->numeric()->prefix('₹')->live(onBlur: true),
                                 Forms\Components\Select::make('rules.category_ids')
                                     ->label('In categories')
                                     ->options(fn () => Category::treeOptions())
                                     ->multiple()
+                                    ->live()
                                     ->columnSpanFull(),
-                                Forms\Components\TextInput::make('rules.new_within_days')->label('Added in the last')->numeric()->suffix('days'),
+                                Forms\Components\TextInput::make('rules.new_within_days')->label('Added in the last')->numeric()->suffix('days')->live(onBlur: true),
                                 Forms\Components\Group::make([
-                                    Forms\Components\Toggle::make('rules.on_sale')->label('Only items on sale'),
-                                    Forms\Components\Toggle::make('rules.featured')->label('Only featured items'),
+                                    Forms\Components\Toggle::make('rules.on_sale')->label('Only items on sale')->live(),
+                                    Forms\Components\Toggle::make('rules.featured')->label('Only featured items')->live(),
                                 ]),
+                                Forms\Components\TextInput::make('discount_percent')
+                                    ->label('Extra % off every product in this collection')
+                                    ->helperText('0 = sell at the normal price.')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(90)
+                                    ->step(0.5)
+                                    ->suffix('%')
+                                    ->default(0)
+                                    ->live(debounce: 500)
+                                    ->columnSpanFull(),
+                                Forms\Components\Placeholder::make('rule_preview')
+                                    ->hiddenLabel()
+                                    ->columnSpanFull()
+                                    ->content(function (Get $get) {
+                                        $collection = new ProductCollection;
+                                        $collection->type = CollectionType::Rule;
+                                        $collection->rules = $get('rules') ?? [];
+
+                                        return static::preview($collection->resolveProducts(), 'rule', (float) $get('discount_percent'));
+                                    }),
                             ]),
                     ]),
 
                 Forms\Components\Group::make()
                     ->columnSpan(['lg' => 1])
+                    ->extraAttributes(['class' => 'gol-aside'])
                     ->schema([
                         Forms\Components\Section::make('Banner')
                             ->schema([
@@ -129,6 +316,34 @@ class CollectionResource extends Resource
                                     ->directory('collections')
                                     ->visibility('public'),
                             ]),
+                        Forms\Components\Section::make('Coupons')
+                            ->icon('heroicon-o-ticket')
+                            ->description('Coupons that work only on this collection’s gifts, on top of the collection price.')
+                            ->schema([
+                                Forms\Components\Select::make('coupons')
+                                    ->hiddenLabel()
+                                    ->relationship('coupons', 'code', fn (Builder $query) => $query->whereIn('applies_to', [CouponAppliesTo::All->value, CouponAppliesTo::Collections->value]))
+                                    ->getOptionLabelFromRecordUsing(fn (Coupon $record) => "{$record->code} · {$record->summary}")
+                                    ->multiple()
+                                    ->preload()
+                                    ->searchable()
+                                    ->placeholder('Pick coupons…')
+                                    ->helperText('A coupon linked here works only on collections it is linked to (its “Which products” becomes “Specific collections”).')
+                                    ->saveRelationshipsUsing(function (ProductCollection $record, ?array $state) {
+                                        $record->coupons()->sync($state ?? []);
+
+                                        Coupon::query()
+                                            ->whereKey($state ?? [])
+                                            ->where('applies_to', CouponAppliesTo::All->value)
+                                            ->update(['applies_to' => CouponAppliesTo::Collections->value]);
+                                    })
+                                    ->hintAction(
+                                        Forms\Components\Actions\Action::make('newCoupon')
+                                            ->label('New coupon')
+                                            ->icon('heroicon-m-plus')
+                                            ->url(fn () => CouponResource::getUrl('create'), shouldOpenInNewTab: true),
+                                    ),
+                            ]),
                         Forms\Components\Section::make('When')
                             ->description('Leave empty to keep it running.')
                             ->schema([
@@ -138,6 +353,112 @@ class CollectionResource extends Resource
                             ]),
                     ]),
             ]);
+    }
+
+    /** A product as a search option: thumbnail, name, price and stock. */
+    public static function productOption(Product $product): string
+    {
+        $image = $product->primaryImage?->path
+            ? Storage::disk('public')->url($product->primaryImage->path)
+            : asset('images/placeholder-gift.svg');
+
+        return '<span class="gol-opt">'
+            .'<img src="'.e($image).'" alt="">'
+            .'<span class="gol-opt-text"><span class="gol-opt-name">'.e($product->name).'</span>'
+            .'<span class="gol-opt-meta">'.e(inr($product->price)).' · '.e($product->stockLabel())
+            .($product->status !== ProductStatus::Active ? ' · '.e($product->status->getLabel()) : '')
+            .'</span></span></span>';
+    }
+
+    public static function preview(Builder $query, string $mode, float $discount = 0): HtmlString
+    {
+        $total = (clone $query)->count();
+        $products = $query->with('primaryImage')->orderBy('name')->limit(24)->get();
+
+        return new HtmlString(view('filament.components.collection-products', compact('products', 'total', 'mode', 'discount'))->render());
+    }
+
+    /** @var array<int, Product|null> products already loaded in this request */
+    protected static array $productCache = [];
+
+    public static function product(mixed $id): ?Product
+    {
+        if (blank($id)) {
+            return null;
+        }
+
+        return static::$productCache[(int) $id] ??= Product::with('primaryImage')->find($id);
+    }
+
+    /** Keep one pricing row per picked product: existing rows keep their % and order, new ones are added at the end. */
+    public static function syncPricingRows(array $ids, Get $get, Set $set): void
+    {
+        $ids = collect($ids)->map(fn ($id) => (string) $id)->values();
+        $rows = collect($get('pricing') ?? [])->filter(fn (array $row) => $ids->contains((string) $row['product_id']));
+        $have = $rows->pluck('product_id')->map(fn ($id) => (string) $id);
+
+        foreach ($ids->diff($have) as $id) {
+            $rows->put((string) Str::uuid(), ['product_id' => $id, 'discount_percent' => 0]);
+        }
+
+        $set('pricing', $rows->all());
+    }
+
+    public static function productCell(?Product $product): HtmlString
+    {
+        if (! $product) {
+            return new HtmlString('');
+        }
+
+        $image = $product->primaryImage?->path
+            ? Storage::disk('public')->url($product->primaryImage->path)
+            : asset('images/placeholder-gift.svg');
+
+        return new HtmlString(
+            '<span class="gol-price-gift">'
+            .'<img src="'.e($image).'" alt="">'
+            .'<span class="min-w-0"><a href="'.e(ProductResource::getUrl('edit', ['record' => $product])).'" target="_blank" class="gol-price-gift-name">'.e($product->name).'</a>'
+            .'<span class="gol-price-gift-meta">'.e($product->stockLabel())
+            .($product->status !== ProductStatus::Active ? ' · <b>'.e($product->status->getLabel()).'</b>' : '')
+            .'</span></span></span>'
+        );
+    }
+
+    public static function finalCell(?Product $product, float $percent): HtmlString
+    {
+        if (! $product) {
+            return new HtmlString('—');
+        }
+
+        $final = ProductCollection::priceAfter((float) $product->price, $percent);
+        $mrp = (float) ($product->compare_at_price ?: $product->price);
+        $offMrp = $mrp > 0 ? (int) round((1 - $final / $mrp) * 100) : 0;
+
+        return new HtmlString(
+            '<span class="gol-price-final">'.e(inr($final))
+            .($percent > 0 ? ' <s>'.e(inr($product->price)).'</s>' : '')
+            .'</span>'
+            .($offMrp > 0 ? '<span class="gol-price-off">'.$offMrp.'% below MRP</span>' : '')
+        );
+    }
+
+    public static function totals(array $rows): HtmlString
+    {
+        $mrp = $selling = $final = 0;
+        $count = 0;
+
+        foreach ($rows as $row) {
+            if (! $product = static::product($row['product_id'] ?? null)) {
+                continue;
+            }
+
+            $count++;
+            $mrp += (float) ($product->compare_at_price ?: $product->price);
+            $selling += (float) $product->price;
+            $final += ProductCollection::priceAfter((float) $product->price, (float) ($row['discount_percent'] ?? 0));
+        }
+
+        return new HtmlString(view('filament.components.collection-totals', compact('mrp', 'selling', 'final', 'count'))->render());
     }
 
     public static function table(Table $table): Table

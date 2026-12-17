@@ -8,6 +8,7 @@
         (float) $order->discount_total > 0 ? ['Automatic discounts', '− '.inr($order->discount_total), true] : null,
         (float) $order->coupon_discount > 0 ? ['Coupon '.($order->coupon_code ? "“{$order->coupon_code}”" : ''), '− '.inr($order->coupon_discount), true] : null,
         ['Shipping', (float) $order->shipping_total > 0 ? inr($order->shipping_total) : 'Free', false],
+        $order->open_box_delivery ? ['Open-box delivery', (float) $order->open_box_fee > 0 ? inr($order->open_box_fee) : 'Free', false] : null,
         (float) $order->tax_total > 0 ? ['GST', inr($order->tax_total), false] : null,
     ]);
 @endphp

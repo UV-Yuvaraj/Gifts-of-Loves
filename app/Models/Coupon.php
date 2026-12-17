@@ -54,6 +54,26 @@ class Coupon extends Model
         return $this->belongsToMany(Category::class, 'coupon_category');
     }
 
+    public function collections(): BelongsToMany
+    {
+        return $this->belongsToMany(ProductCollection::class, 'coupon_collection', 'coupon_id', 'collection_id');
+    }
+
+    /** Does this coupon cover the product? (Collections are checked live, so rule-based ones stay current.) */
+    public function appliesToProduct(Product $product): bool
+    {
+        return match ($this->applies_to) {
+            CouponAppliesTo::Products => $this->products()->whereKey($product->getKey())->exists(),
+            CouponAppliesTo::Categories => $this->categories()
+                ->where(fn ($query) => $query->whereKey($product->primary_category_id)->orWhereIn('categories.id', $product->categories()->select('categories.id')))
+                ->exists(),
+            CouponAppliesTo::Collections => $this->collections->contains(
+                fn (ProductCollection $collection) => $collection->isLive() && $collection->resolveProducts()->whereKey($product->getKey())->exists()
+            ),
+            default => true,
+        };
+    }
+
     public function redemptions(): HasMany
     {
         return $this->hasMany(CouponRedemption::class);
