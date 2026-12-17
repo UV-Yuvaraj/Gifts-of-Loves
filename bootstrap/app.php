@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
             $request->is('rider', 'rider/*') => route('filament.rider.auth.login'),
             default => url('/login'),
         });
+
+        // Razorpay calls this itself; it proves who it is with a signature instead of a CSRF token.
+        $middleware->validateCsrfTokens(except: ['webhooks/razorpay']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

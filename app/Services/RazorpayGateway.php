@@ -13,7 +13,7 @@ use RuntimeException;
 
 /**
  * Talks to Razorpay. Keys come ONLY from .env (config/services.php).
- * Checkout (create order / verify signature / webhooks) is added with the storefront.
+ * Checkout: createOrder → Razorpay window → verifyPaymentSignature (and the webhook confirms it).
  */
 class RazorpayGateway
 {
@@ -33,6 +33,74 @@ class RazorpayGateway
             str_starts_with($key, 'rzp_test_') => 'test',
             default => 'not set',
         };
+    }
+
+    /**
+     * Demo payments are allowed only on a developer's computer with no Razorpay keys,
+     * so the whole checkout can be tried without real money. Never in production.
+     */
+    public static function demoMode(): bool
+    {
+        return ! self::isConfigured() && app()->environment('local');
+    }
+
+    /**
+     * Opens a Razorpay order for the amount the server worked out (never an amount from the browser).
+     * Reuses the open Razorpay order if the customer simply tries again.
+     */
+    public function createOrder(Order $order): \App\Models\Payment
+    {
+        $open = $order->payments()->where('status', 'created')->whereNotNull('razorpay_order_id')->latest('id')->first();
+
+        if ($open && (float) $open->amount === (float) $order->grand_total) {
+            return $open;
+        }
+
+        $response = Http::withBasicAuth(config('services.razorpay.key_id'), config('services.razorpay.key_secret'))
+            ->acceptJson()
+            ->timeout(15)
+            ->post('https://api.razorpay.com/v1/orders', [
+                'amount' => (int) round((float) $order->grand_total * 100), // paise
+                'currency' => 'INR',
+                'receipt' => $order->order_number,
+                'notes' => ['order' => $order->order_number],
+            ])
+            ->throw()
+            ->json();
+
+        return $order->payments()->create([
+            'razorpay_order_id' => $response['id'],
+            'amount' => $order->grand_total,
+            'status' => 'created',
+        ]);
+    }
+
+    /** The browser's "payment done" message is trusted only if Razorpay signed it. */
+    public function verifyPaymentSignature(string $razorpayOrderId, string $paymentId, string $signature): bool
+    {
+        $secret = (string) config('services.razorpay.key_secret');
+
+        return $secret !== '' && hash_equals(hash_hmac('sha256', $razorpayOrderId.'|'.$paymentId, $secret), $signature);
+    }
+
+    public function verifyWebhookSignature(string $payload, string $signature): bool
+    {
+        $secret = (string) config('services.razorpay.webhook_secret');
+
+        return $secret !== '' && $signature !== '' && hash_equals(hash_hmac('sha256', $payload, $secret), $signature);
+    }
+
+    /** Asks Razorpay how a payment was made (upi, card…); null if it can't be read. */
+    public function fetchPayment(string $paymentId): ?array
+    {
+        try {
+            return Http::withBasicAuth(config('services.razorpay.key_id'), config('services.razorpay.key_secret'))
+                ->acceptJson()->timeout(10)
+                ->get("https://api.razorpay.com/v1/payments/{$paymentId}")
+                ->throw()->json();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

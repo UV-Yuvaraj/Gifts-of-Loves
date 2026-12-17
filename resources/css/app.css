@@ -1,3 +1,243 @@
+/* ════════════════════════════════════════════════════════════════
+   Gifts of Loves · Storefront
+   Cream paper · deep plum · rose & gold · Fraunces display type
+   ════════════════════════════════════════════════════════════════ */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    :root {
+        --announce-bg: #9f1239;
+    }
+
+    html {
+        -webkit-tap-highlight-color: transparent;
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-cream-100 font-sans text-plum-950 antialiased;
+        background-image:
+            radial-gradient(900px 420px at 100% -10%, rgba(253, 164, 175, 0.28), transparent 60%),
+            radial-gradient(700px 400px at -10% 30%, rgba(224, 178, 92, 0.1), transparent 60%);
+        background-attachment: fixed;
+    }
+
+    ::selection {
+        background: rgba(244, 63, 94, 0.22);
+    }
+
+    h1, h2, h3, .font-display {
+        font-optical-sizing: auto;
+        letter-spacing: -0.02em;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-rose-400 ring-offset-2 ring-offset-cream-100;
+    }
+}
+
+@layer components {
+    /* ── Layout ─────────────────────────────────────────────── */
+    .shell {
+        @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .section {
+        @apply py-12 sm:py-16;
+    }
+
+    .eyebrow {
+        @apply text-[0.7rem] font-bold uppercase tracking-[0.2em] text-rose-600;
+    }
+
+    .title {
+        @apply font-display text-3xl font-semibold leading-tight text-plum-950 sm:text-4xl;
+    }
+
+    .title em {
+        @apply font-medium italic text-rose-600;
+    }
+
+    .lead {
+        @apply text-base leading-relaxed text-plum-900/70;
+    }
+
+    /* ── Cards & surfaces ───────────────────────────────────── */
+    .card {
+        @apply rounded-3xl bg-white shadow-card;
+    }
+
+    .glass {
+        @apply bg-white/75 backdrop-blur-xl;
+    }
+
+    /* ── Buttons ────────────────────────────────────────────── */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply btn bg-gradient-to-br from-rose-500 to-rose-700 text-white shadow-glow hover:-translate-y-0.5 hover:from-rose-600 hover:to-rose-800 active:translate-y-0;
+    }
+
+    .btn-dark {
+        @apply btn bg-plum-900 text-white hover:-translate-y-0.5 hover:bg-plum-800;
+    }
+
+    .btn-gold {
+        @apply btn bg-gradient-to-br from-gold-300 to-gold-500 text-plum-950 shadow-[0_14px_30px_-14px_rgba(200,150,62,.8)] hover:-translate-y-0.5;
+    }
+
+    .btn-ghost {
+        @apply btn bg-white text-plum-900 ring-1 ring-plum-900/10 hover:bg-cream-50 hover:ring-rose-300;
+    }
+
+    .btn-sm {
+        @apply px-4 py-2 text-xs;
+    }
+
+    .btn-lg {
+        @apply px-8 py-4 text-base;
+    }
+
+    .icon-btn {
+        @apply relative inline-grid h-11 w-11 place-items-center rounded-full text-plum-900 transition hover:bg-rose-50 hover:text-rose-600;
+    }
+
+    .link {
+        @apply font-semibold text-rose-600 underline decoration-rose-300 decoration-2 underline-offset-4 transition hover:decoration-rose-600;
+    }
+
+    /* ── Forms ──────────────────────────────────────────────── */
+    .field-label {
+        @apply mb-1.5 block text-sm font-semibold text-plum-900;
+    }
+
+    .input {
+        @apply block w-full rounded-2xl border-0 bg-white px-4 py-3 text-sm text-plum-950 shadow-sm ring-1 ring-plum-900/10 transition placeholder:text-plum-900/35 focus:ring-2 focus:ring-rose-400;
+    }
+
+    .input-error {
+        @apply ring-rose-500;
+    }
+
+    .error {
+        @apply mt-1.5 text-xs font-medium text-rose-600;
+    }
+
+    .hint {
+        @apply mt-1.5 text-xs text-plum-900/55;
+    }
+
+    /* ── Chips & badges ─────────────────────────────────────── */
+    .chip {
+        @apply inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-plum-900 ring-1 ring-plum-900/10 transition hover:ring-rose-300;
+    }
+
+    .chip-active {
+        @apply bg-plum-900 text-white ring-plum-900 hover:ring-plum-900;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-wider;
+    }
+
+    .badge-sale {
+        @apply badge bg-rose-600 text-white;
+    }
+
+    .badge-soft {
+        @apply badge bg-white/90 text-plum-900 backdrop-blur;
+    }
+
+    .badge-gold {
+        @apply badge bg-gold-200 text-gold-700;
+    }
+
+    /* ── Product card ───────────────────────────────────────── */
+    .product-card {
+        @apply relative flex flex-col overflow-hidden rounded-3xl bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift;
+    }
+
+    .product-card .media {
+        @apply relative aspect-[4/5] overflow-hidden bg-cream-200;
+    }
+
+    .product-card .media img {
+        @apply absolute inset-0 h-full w-full object-cover transition duration-700 ease-out;
+    }
+
+    .product-card:hover .media img.primary {
+        @apply scale-105;
+    }
+
+    .product-card .media img.secondary {
+        @apply opacity-0;
+    }
+
+    .product-card:hover .media img.secondary {
+        @apply opacity-100;
+    }
+
+    /* ── Prose for CMS pages and descriptions ───────────────── */
+    .prose-gift {
+        @apply prose prose-sm max-w-none sm:prose-base prose-headings:font-display prose-headings:text-plum-950 prose-a:text-rose-600 prose-strong:text-plum-950 prose-li:marker:text-rose-400;
+    }
+
+    /* ── Skeleton shimmer ───────────────────────────────────── */
+    .skeleton {
+        @apply animate-shimmer rounded-xl;
+        background: linear-gradient(90deg, #f6ebe6 0%, #fff 50%, #f6ebe6 100%);
+        background-size: 200% 100%;
+    }
+}
+
+@layer utilities {
+    .scrollbar-none {
+        scrollbar-width: none;
+    }
+
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+
+    .text-balance {
+        text-wrap: balance;
+    }
+
+    .mask-fade-x {
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    }
+
+    .paper {
+        background-image: radial-gradient(rgba(92, 26, 62, 0.05) 1px, transparent 1px);
+        background-size: 18px 18px;
+    }
+}
+
+/* ── Toasts (storefront) ─────────────────────────────────────── */
+.shop-toast {
+    animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

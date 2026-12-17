@@ -19,7 +19,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // One per request: they remember the cart, offers and shipping rules while a page is built.
+        $this->app->scoped(\App\Services\CartService::class);
+        $this->app->scoped(\App\Services\PriceCalculator::class);
     }
 
     public function boot(): void
@@ -34,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
             ->defaultPaginationPageOption(25));
 
         $this->configureFeedback();
+        $this->configureShop();
 
         // Remember when each admin last signed in.
         Event::listen(Login::class, function (Login $event) {
@@ -87,5 +90,16 @@ class AppServiceProvider extends ServiceProvider
                     ->send();
             }
         ));
+    }
+
+    /** Storefront: shared header/footer data, refreshed when the admin changes the menu or pages. */
+    private function configureShop(): void
+    {
+        \Illuminate\Support\Facades\View::composer(['layouts.shop', 'shop.contact', 'shop.home'], \App\View\Composers\ShopComposer::class);
+
+        foreach ([\App\Models\Category::class, \App\Models\Page::class, \App\Models\ProductCollection::class] as $model) {
+            $model::saved(fn () => \Illuminate\Support\Facades\Cache::forget(\App\View\Composers\ShopComposer::CACHE_KEY));
+            $model::deleted(fn () => \Illuminate\Support\Facades\Cache::forget(\App\View\Composers\ShopComposer::CACHE_KEY));
+        }
     }
 }
