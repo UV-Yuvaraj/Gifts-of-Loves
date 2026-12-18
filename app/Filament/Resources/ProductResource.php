@@ -137,7 +137,7 @@ class ProductResource extends Resource
                                     ->label('Selling price')
                                     ->numeric()
                                     ->prefix('₹')
-                                    ->minValue(0)
+                                    ->minValue(1)
                                     ->required()
                                     ->live(onBlur: true),
                                 Forms\Components\TextInput::make('compare_at_price')
@@ -324,7 +324,8 @@ class ProductResource extends Resource
                                     ->hidden(fn (Get $get) => (bool) $get('is_made_to_order')),
                                 Forms\Components\TextInput::make('stock_qty')
                                     ->label('Units in stock')
-                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
                                     ->default(0)
                                     ->visible(fn (Get $get) => ! $get('is_made_to_order') && $get('track_stock')),
                                 Forms\Components\Toggle::make('allow_cod')
@@ -362,12 +363,13 @@ class ProductResource extends Resource
                             ->schema([
                                 Forms\Components\TextInput::make('weight_grams')
                                     ->label('Weight')
-                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
                                     ->suffix('g')
                                     ->columnSpanFull(),
-                                Forms\Components\TextInput::make('dimensions.length')->label('L')->numeric()->suffix('cm'),
-                                Forms\Components\TextInput::make('dimensions.width')->label('W')->numeric()->suffix('cm'),
-                                Forms\Components\TextInput::make('dimensions.height')->label('H')->numeric()->suffix('cm'),
+                                Forms\Components\TextInput::make('dimensions.length')->label('L')->numeric()->minValue(0)->suffix('cm'),
+                                Forms\Components\TextInput::make('dimensions.width')->label('W')->numeric()->minValue(0)->suffix('cm'),
+                                Forms\Components\TextInput::make('dimensions.height')->label('H')->numeric()->minValue(0)->suffix('cm'),
                             ]),
 
                         Forms\Components\Section::make('Search engines')

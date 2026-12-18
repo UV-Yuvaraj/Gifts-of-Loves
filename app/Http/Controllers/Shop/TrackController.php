@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Support\IndianPhone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,9 +18,11 @@ class TrackController extends Controller
         $order = null;
 
         if ($request->filled(['order', 'phone'])) {
+            $request->merge(['phone' => IndianPhone::tenDigits($request->input('phone'))]);
+
             $request->validate([
                 'order' => ['required', 'string', 'max:30'],
-                'phone' => ['required', 'regex:/^[6-9]\d{9}$/'],
+                'phone' => ['required', 'regex:'.IndianPhone::PATTERN],
             ], ['phone.regex' => 'Enter the 10-digit mobile number used for the order.']);
 
             $key = 'track:'.$request->ip();

@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Concerns\RestrictedToArea;
 use App\Models\Setting;
+use App\Rules\SafeLink;
 use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -73,6 +74,8 @@ class AnnouncementBar extends Page
                             ->columnSpanFull(),
                         Forms\Components\TextInput::make('announcement_link')
                             ->label('Link (optional)')
+                            ->maxLength(255)
+                            ->rule(new SafeLink)
                             ->placeholder('/collection/valentines-day-edition')
                             ->live(onBlur: true),
                         Forms\Components\ColorPicker::make('announcement_bg')

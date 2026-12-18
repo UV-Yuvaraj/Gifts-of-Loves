@@ -3,16 +3,16 @@
 namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Enums\DeliveryEvent;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Filament\Resources\DeliveryPartnerResource\RelationManagers\ReviewsRelationManager;
+use App\Filament\Resources\OrderResource;
 use App\Models\DeliveryPartner;
 use App\Models\DeliveryReview;
+use App\Models\Order;
 use App\Models\Setting;
 use App\Services\DeliveryAssignmentService;
 use App\Services\DeliveryDateService;
-use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
-use App\Filament\Resources\OrderResource;
-use App\Models\Order;
 use App\Services\InvoiceService;
 use App\Services\OrderStatusService;
 use App\Services\PhotoArchiveService;
@@ -151,13 +151,16 @@ class ViewOrder extends ViewRecord
                 Forms\Components\TextInput::make('courier_name')
                     ->label('Courier')
                     ->datalist(array_keys(ShippingService::COURIERS))
+                    ->maxLength(80)
                     ->required(),
                 Forms\Components\TextInput::make('awb_number')
                     ->label('Tracking / AWB number')
+                    ->maxLength(60)
                     ->required(),
                 Forms\Components\TextInput::make('tracking_url')
                     ->label('Tracking link')
                     ->url()
+                    ->maxLength(500)
                     ->placeholder('https://…'),
                 Forms\Components\DatePicker::make('expected_delivery_at')
                     ->label('Expected delivery')
@@ -238,6 +241,7 @@ class ViewOrder extends ViewRecord
                     ->maxValue(fn () => $this->record->refundableAmount()),
                 Forms\Components\TextInput::make('reason')
                     ->placeholder('e.g. Damaged in transit')
+                    ->maxLength(255)
                     ->required(),
                 Forms\Components\Toggle::make('manual')
                     ->label('Record a manual refund')

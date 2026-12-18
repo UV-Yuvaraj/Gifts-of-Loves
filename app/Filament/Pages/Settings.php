@@ -78,15 +78,17 @@ class Settings extends Page
                                     ->imagePreviewHeight('120')
                                     ->panelLayout('compact')
                                     ->columnSpanFull(),
-                                Forms\Components\TextInput::make('store_name')->required(),
-                                Forms\Components\TextInput::make('store_tagline'),
-                                Forms\Components\TextInput::make('store_email')->email()->label('Support email'),
-                                Forms\Components\TextInput::make('store_phone')->tel()->label('Support phone'),
+                                Forms\Components\TextInput::make('store_name')->required()->maxLength(255),
+                                Forms\Components\TextInput::make('store_tagline')->maxLength(255),
+                                Forms\Components\TextInput::make('store_email')->email()->maxLength(255)->label('Support email'),
+                                Forms\Components\TextInput::make('store_phone')->tel()->maxLength(20)->label('Support phone'),
                                 Forms\Components\TextInput::make('whatsapp_number')
                                     ->tel()
                                     ->label('WhatsApp number')
+                                    ->regex('/^[1-9][0-9]{9,14}$/')
+                                    ->validationMessages(['regex' => 'Digits only, with the country code and no +, e.g. 919876543210.'])
                                     ->helperText('Shown as the floating WhatsApp button. With country code, e.g. 919876543210.'),
-                                Forms\Components\TextInput::make('instagram_url')->url()->label('Instagram'),
+                                Forms\Components\TextInput::make('instagram_url')->url()->maxLength(255)->label('Instagram'),
                                 Forms\Components\Textarea::make('store_address')->label('Business address')->rows(3)->columnSpanFull(),
                             ]),
 
@@ -108,7 +110,7 @@ class Settings extends Page
                                     ->label('Prices already include GST')
                                     ->helperText('Recommended. Customers see one final price.')
                                     ->columnSpanFull(),
-                                Forms\Components\TextInput::make('invoice_prefix')->required()->helperText('Invoices are numbered PREFIX-YEAR-00001.'),
+                                Forms\Components\TextInput::make('invoice_prefix')->required()->maxLength(20)->helperText('Invoices are numbered PREFIX-YEAR-00001.'),
                                 Forms\Components\Textarea::make('invoice_footer')->rows(2),
                             ]),
 
@@ -124,6 +126,7 @@ class Settings extends Page
                                 Forms\Components\TextInput::make('cod_fee')
                                     ->label('COD fee')
                                     ->numeric()
+                                    ->minValue(0)
                                     ->prefix('₹')
                                     ->visible(fn (Forms\Get $get) => (bool) $get('cod_enabled')),
                                 Forms\Components\TextInput::make('low_stock_threshold')
@@ -133,7 +136,7 @@ class Settings extends Page
                                     ->required(),
                                 Forms\Components\TextInput::make('default_production_days')
                                     ->label('Default “ready in” days for made-to-order')
-                                    ->numeric()
+                                    ->integer()
                                     ->minValue(1),
                                 Forms\Components\TextInput::make('order_alert_email')
                                     ->label('Send new-order alerts to')
@@ -194,6 +197,7 @@ class Settings extends Page
                                     ->columnSpanFull(),
                                 Forms\Components\TextInput::make('birthday_subject')
                                     ->label('Email subject')
+                                    ->maxLength(150)
                                     ->columnSpanFull(),
                                 Forms\Components\Textarea::make('birthday_message')
                                     ->label('Message')
@@ -210,7 +214,7 @@ class Settings extends Page
                         Forms\Components\Tabs\Tab::make('Emails')
                             ->icon('heroicon-m-envelope')
                             ->schema([
-                                Forms\Components\TextInput::make('email_signoff')->label('Sign-off line'),
+                                Forms\Components\TextInput::make('email_signoff')->maxLength(255)->label('Sign-off line'),
                                 Forms\Components\Textarea::make('email_footer')->label('Footer text')->rows(2),
                             ]),
 

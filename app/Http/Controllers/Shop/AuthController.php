@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\CartService;
 use App\Services\OtpService;
+use App\Support\IndianPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -93,13 +94,13 @@ class AuthController extends Controller
     {
         $request->merge([
             'email' => Str::lower(trim((string) $request->input('email'))),
-            'phone' => $this->tenDigits((string) $request->input('phone')),
+            'phone' => IndianPhone::tenDigits((string) $request->input('phone')),
         ]);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:80'],
             'email' => ['required', 'email', 'max:120', Rule::unique('users', 'email')],
-            'phone' => ['required', 'regex:/^[6-9]\d{9}$/', Rule::unique('users', 'phone')],
+            'phone' => ['required', 'regex:'.IndianPhone::PATTERN, Rule::unique('users', 'phone')],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
             'terms' => ['accepted'],
         ], [
@@ -321,22 +322,8 @@ class AuthController extends Controller
             return User::where('email', Str::lower($login))->first();
         }
 
-        $phone = $this->tenDigits($login);
+        $phone = IndianPhone::tenDigits($login);
 
         return $phone ? User::where('phone', $phone)->first() : null;
-    }
-
-    /** "+91 98765-43210" → "9876543210" */
-    private function tenDigits(string $phone): string
-    {
-        $digits = preg_replace('/\D+/', '', $phone);
-
-        if (strlen($digits) === 12 && str_starts_with($digits, '91')) {
-            $digits = substr($digits, 2);
-        } elseif (strlen($digits) === 11 && str_starts_with($digits, '0')) {
-            $digits = substr($digits, 1);
-        }
-
-        return $digits;
     }
 }

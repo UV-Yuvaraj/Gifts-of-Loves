@@ -21,14 +21,14 @@
                     <div class="relative space-y-5">
                         <div>
                             <label for="order" class="field-label">Order number</label>
-                            <input id="order" name="order" value="{{ request('order') }}" required placeholder="GOL-2026-000123" class="input uppercase tracking-wide @error('order') input-error @enderror">
+                            <input id="order" name="order" value="{{ request('order') }}" required maxlength="30" placeholder="GOL-2026-000123" class="input uppercase tracking-wide @error('order') input-error @enderror">
                             @error('order') <p class="error">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label for="phone" class="field-label">Mobile number</label>
                             <div class="relative">
                                 <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-plum-900/50">+91</span>
-                                <input id="phone" name="phone" value="{{ request('phone') }}" required inputmode="numeric" maxlength="10" placeholder="98765 43210" class="input pl-14 @error('phone') input-error @enderror">
+                                <input id="phone" name="phone" value="{{ request('phone') }}" required inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="98765 43210" class="input pl-14 @error('phone') input-error @enderror">
                             </div>
                             @error('phone') <p class="error">{{ $message }}</p> @enderror
                         </div>

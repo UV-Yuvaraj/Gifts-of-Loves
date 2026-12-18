@@ -38,6 +38,7 @@ class AttributeResource extends Resource
             ->schema([
                 Forms\Components\TextInput::make('name')
                     ->required()
+                    ->maxLength(255)
                     ->placeholder('e.g. Size'),
                 Forms\Components\Repeater::make('values')
                     ->relationship()

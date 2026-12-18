@@ -10,6 +10,7 @@ use App\Services\CartService;
 use App\Services\CheckoutService;
 use App\Services\DeliveryDateService;
 use App\Services\PriceCalculator;
+use App\Support\IndianPhone;
 use App\Support\IndianStates;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -240,15 +241,13 @@ class CheckoutPage extends Component
     /** @return array<string, mixed> */
     private function validateAddress(): array
     {
-        $this->address['phone'] = preg_replace('/\D/', '', (string) $this->address['phone']);
-        if (strlen($this->address['phone']) === 12 && str_starts_with($this->address['phone'], '91')) {
-            $this->address['phone'] = substr($this->address['phone'], 2);
-        }
+        $this->address['phone'] = IndianPhone::tenDigits($this->address['phone']);
+        $this->address['pincode'] = preg_replace('/\s+/', '', (string) $this->address['pincode']);
 
         $data = $this->validate([
             'address.name' => ['required', 'string', 'min:2', 'max:80'],
-            'address.phone' => ['required', 'regex:/^[6-9]\d{9}$/'],
-            'address.pincode' => ['required', 'digits:6'],
+            'address.phone' => ['required', 'regex:'.IndianPhone::PATTERN],
+            'address.pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
             'address.line1' => ['required', 'string', 'min:3', 'max:160'],
             'address.line2' => ['nullable', 'string', 'max:160'],
             'address.landmark' => ['nullable', 'string', 'max:120'],
@@ -258,7 +257,7 @@ class CheckoutPage extends Component
             'address.is_default' => ['boolean'],
         ], [
             'address.phone.regex' => 'Enter a 10-digit mobile number.',
-            'address.pincode.digits' => 'Pincode has 6 digits.',
+            'address.pincode.regex' => 'Pincode has 6 digits and doesn\'t start with 0.',
         ], [
             'address.name' => 'name', 'address.phone' => 'mobile', 'address.pincode' => 'pincode',
             'address.line1' => 'house / street', 'address.city' => 'city', 'address.state' => 'state',

@@ -101,6 +101,7 @@ class CouponResource extends Resource
                                 Forms\Components\TextInput::make('max_discount')
                                     ->label('Maximum discount')
                                     ->numeric()
+                                    ->minValue(1)
                                     ->prefix('₹')
                                     ->helperText('Caps a percentage coupon, e.g. 20% off up to ₹200.')
                                     ->visible(fn (Get $get) => static::type($get) === CouponType::Percent)
@@ -114,17 +115,18 @@ class CouponResource extends Resource
                                 Forms\Components\TextInput::make('min_order_value')
                                     ->label('Minimum order')
                                     ->numeric()
+                                    ->minValue(0)
                                     ->prefix('₹')
                                     ->live(onBlur: true),
                                 Forms\Components\TextInput::make('per_user_limit')
                                     ->label('Uses per customer')
-                                    ->numeric()
+                                    ->integer()
                                     ->minValue(1)
                                     ->default(1)
                                     ->placeholder('Unlimited'),
                                 Forms\Components\TextInput::make('usage_limit')
                                     ->label('Total uses')
-                                    ->numeric()
+                                    ->integer()
                                     ->minValue(1)
                                     ->placeholder('Unlimited'),
                                 Forms\Components\Toggle::make('first_order_only')

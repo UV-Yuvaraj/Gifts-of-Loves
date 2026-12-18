@@ -235,7 +235,7 @@
         <section class="section pt-0">
             <div class="shell grid gap-5 md:grid-cols-2">
                 @foreach ($heroes->concat($strips)->take(4) as $banner)
-                    <a href="{{ $banner->link ?: route('search') }}" class="group relative flex min-h-[15rem] items-end overflow-hidden rounded-4xl bg-plum-900 p-7 text-white shadow-card">
+                    <a href="{{ safe_link($banner->link, route('search')) }}" class="group relative flex min-h-[15rem] items-end overflow-hidden rounded-4xl bg-plum-900 p-7 text-white shadow-card">
                         <picture>
                             @if ($banner->mobile_image)<source media="(max-width: 640px)" srcset="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($banner->mobile_image) }}">@endif
                             <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($banner->image) }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
@@ -346,7 +346,7 @@
                                 <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-600 transition" :class="open === {{ $i }} && 'rotate-45 bg-rose-600 text-white'"><x-heroicon-m-plus class="h-4 w-4" /></span>
                             </button>
                             <div x-show="open === {{ $i }}" x-collapse>
-                                <div class="prose-gift px-6 pb-6 text-plum-900/70">{!! $faq->answer !!}</div>
+                                <div class="prose-gift px-6 pb-6 text-plum-900/70">{!! nl2br(e($faq->answer)) !!}</div>
                             </div>
                         </div>
                     @endforeach

@@ -83,7 +83,7 @@
                             <div class="mt-5 grid gap-4 sm:grid-cols-2">
                                 <div>
                                     <label for="a-name" class="field-label">Receiver's name</label>
-                                    <input id="a-name" wire:model.blur="address.name" autocomplete="name" class="input @error('address.name') input-error @enderror">
+                                    <input id="a-name" wire:model.blur="address.name" maxlength="80" autocomplete="name" class="input @error('address.name') input-error @enderror">
                                     @error('address.name') <p class="error">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
@@ -96,25 +96,25 @@
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label for="a-line1" class="field-label">House / flat, street</label>
-                                    <input id="a-line1" wire:model.blur="address.line1" autocomplete="address-line1" placeholder="12B, Rose Apartments, Gandhi Street" class="input @error('address.line1') input-error @enderror">
+                                    <input id="a-line1" wire:model.blur="address.line1" maxlength="160" autocomplete="address-line1" placeholder="12B, Rose Apartments, Gandhi Street" class="input @error('address.line1') input-error @enderror">
                                     @error('address.line1') <p class="error">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label for="a-line2" class="field-label">Area <span class="font-normal text-plum-900/40">(optional)</span></label>
-                                    <input id="a-line2" wire:model.blur="address.line2" autocomplete="address-line2" class="input">
+                                    <input id="a-line2" wire:model.blur="address.line2" maxlength="160" autocomplete="address-line2" class="input">
                                 </div>
                                 <div>
                                     <label for="a-landmark" class="field-label">Landmark <span class="font-normal text-plum-900/40">(optional)</span></label>
-                                    <input id="a-landmark" wire:model.blur="address.landmark" placeholder="Near the temple" class="input">
+                                    <input id="a-landmark" wire:model.blur="address.landmark" maxlength="120" placeholder="Near the temple" class="input">
                                 </div>
                                 <div>
                                     <label for="a-pin" class="field-label">Pincode</label>
-                                    <input id="a-pin" wire:model.live.debounce.400ms="address.pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="600001" class="input tracking-widest @error('address.pincode') input-error @enderror">
+                                    <input id="a-pin" wire:model.live.debounce.400ms="address.pincode" inputmode="numeric" maxlength="7" autocomplete="postal-code" placeholder="600001" class="input tracking-widest @error('address.pincode') input-error @enderror">
                                     @error('address.pincode') <p class="error">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label for="a-city" class="field-label">City</label>
-                                    <input id="a-city" wire:model.blur="address.city" autocomplete="address-level2" class="input @error('address.city') input-error @enderror">
+                                    <input id="a-city" wire:model.blur="address.city" maxlength="80" autocomplete="address-level2" class="input @error('address.city') input-error @enderror">
                                     @error('address.city') <p class="error">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="sm:col-span-2">
@@ -308,7 +308,7 @@
                             @else
                                 <form wire:submit="applyCoupon" class="flex gap-2">
                                     <label for="coupon" class="sr-only">Coupon code</label>
-                                    <input id="coupon" wire:model="code" placeholder="Coupon code" class="input flex-1 uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal">
+                                    <input id="coupon" wire:model="code" maxlength="40" autocomplete="off" placeholder="Coupon code" class="input flex-1 uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal">
                                     <button class="btn-dark btn-sm" wire:loading.attr="disabled" wire:target="applyCoupon">Apply</button>
                                 </form>
                             @endif

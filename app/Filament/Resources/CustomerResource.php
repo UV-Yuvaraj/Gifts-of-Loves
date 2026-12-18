@@ -7,6 +7,7 @@ use App\Filament\Concerns\RestrictedToArea;
 use App\Filament\Resources\CustomerResource\Pages;
 use App\Filament\Resources\CustomerResource\RelationManagers;
 use App\Models\User;
+use App\Support\IndianPhone;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Infolists;
@@ -74,8 +75,18 @@ class CustomerResource extends Resource
                 ->columns(2)
                 ->schema([
                     Forms\Components\TextInput::make('name')->required()->maxLength(255),
-                    Forms\Components\TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
-                    Forms\Components\TextInput::make('phone')->tel()->maxLength(20)->unique(ignoreRecord: true),
+                    Forms\Components\TextInput::make('email')->email()->required()->maxLength(255)->unique(ignoreRecord: true),
+                    Forms\Components\TextInput::make('phone')
+                        ->tel()
+                        ->maxLength(20)
+                        // Stored as 10 digits, like the shop's sign-up, so the customer can still log in with it.
+                        ->dehydrateStateUsing(fn (?string $state) => filled($state) ? IndianPhone::tenDigits($state) : null)
+                        ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                            if (filled($value) && ! preg_match(IndianPhone::PATTERN, IndianPhone::tenDigits($value))) {
+                                $fail(IndianPhone::MESSAGE);
+                            }
+                        })
+                        ->unique(ignoreRecord: true),
                     Forms\Components\DatePicker::make('date_of_birth')
                         ->label('Date of birth')
                         ->native(false)

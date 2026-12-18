@@ -44,6 +44,7 @@ class PageResource extends Resource
                     ->schema([
                         Forms\Components\TextInput::make('title')
                             ->required()
+                            ->maxLength(255)
                             ->live(onBlur: true)
                             ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state, string $operation) {
                                 if ($operation === 'create' || ($get('slug') ?? '') === Str::slug((string) $old)) {

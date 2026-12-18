@@ -18,6 +18,12 @@ trait AppliesCoupons
         $user = auth('web')->user();
         $code = strtoupper(trim($this->code));
 
+        if (strlen($code) > 40) {
+            $this->addError('code', 'That code doesn’t look right.');
+
+            return;
+        }
+
         if (! $user) {
             $this->addError('code', 'Log in to use a coupon.');
 

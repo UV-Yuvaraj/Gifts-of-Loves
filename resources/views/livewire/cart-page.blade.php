@@ -139,7 +139,7 @@
                         @elseif (auth('web')->check())
                             <form wire:submit="applyCoupon" class="flex gap-2">
                                 <label for="coupon" class="sr-only">Coupon code</label>
-                                <input id="coupon" wire:model="code" placeholder="Coupon code" class="input flex-1 uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal">
+                                <input id="coupon" wire:model="code" maxlength="40" autocomplete="off" placeholder="Coupon code" class="input flex-1 uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal">
                                 <button class="btn-dark btn-sm" wire:loading.attr="disabled" wire:target="applyCoupon">Apply</button>
                             </form>
                         @else

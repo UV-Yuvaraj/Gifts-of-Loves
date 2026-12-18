@@ -10,13 +10,13 @@
             @csrf
             <div>
                 <label for="name" class="field-label">Your name</label>
-                <input id="name" name="name" value="{{ old('name') }}" required autofocus autocomplete="name" placeholder="Priya Sharma" class="input @error('name') input-error @enderror">
+                <input id="name" name="name" value="{{ old('name') }}" required maxlength="80" autofocus autocomplete="name" placeholder="Priya Sharma" class="input @error('name') input-error @enderror">
                 @error('name') <p class="error">{{ $message }}</p> @enderror
             </div>
             <div class="grid gap-5 sm:grid-cols-2">
                 <div>
                     <label for="email" class="field-label">Email</label>
-                    <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" placeholder="you@example.com" class="input @error('email') input-error @enderror">
+                    <input id="email" name="email" type="email" value="{{ old('email') }}" required maxlength="120" autocomplete="email" placeholder="you@example.com" class="input @error('email') input-error @enderror">
                     @error('email') <p class="error">{{ $message }}</p> @enderror
                 </div>
                 <div>

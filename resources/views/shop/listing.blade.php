@@ -60,7 +60,7 @@
             @endif
 
             @if ($banner)
-                <a href="{{ $banner->link ?: '#' }}" class="mt-6 flex items-center justify-between gap-4 overflow-hidden rounded-3xl bg-gradient-to-r from-gold-200 to-rose-100 px-6 py-4 text-sm font-semibold text-plum-900">
+                <a href="{{ safe_link($banner->link) }}" class="mt-6 flex items-center justify-between gap-4 overflow-hidden rounded-3xl bg-gradient-to-r from-gold-200 to-rose-100 px-6 py-4 text-sm font-semibold text-plum-900">
                     <span>✦ {{ $banner->title }} @if ($banner->subtitle)<span class="font-normal text-plum-900/65">· {{ $banner->subtitle }}</span>@endif</span>
                     <x-heroicon-m-arrow-right class="h-4 w-4 shrink-0" />
                 </a>

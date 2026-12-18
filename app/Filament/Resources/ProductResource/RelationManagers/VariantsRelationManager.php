@@ -37,19 +37,24 @@ class VariantsRelationManager extends RelationManager
                     ->columnSpanFull(),
                 Forms\Components\TextInput::make('sku')
                     ->label('SKU')
+                    ->maxLength(255)
                     ->unique(ignoreRecord: true),
                 Forms\Components\TextInput::make('price')
                     ->numeric()
                     ->prefix('₹')
+                    ->minValue(1)
                     ->required()
                     ->default(fn () => $this->getOwnerRecord()->price),
                 Forms\Components\TextInput::make('compare_at_price')
                     ->label('MRP')
                     ->numeric()
-                    ->prefix('₹'),
+                    ->prefix('₹')
+                    ->gt('price')
+                    ->validationMessages(['gt' => 'MRP must be higher than the price.']),
                 Forms\Components\TextInput::make('stock_qty')
                     ->label('Units in stock')
-                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
                     ->default(0)
                     ->required(),
                 Forms\Components\Toggle::make('is_active')

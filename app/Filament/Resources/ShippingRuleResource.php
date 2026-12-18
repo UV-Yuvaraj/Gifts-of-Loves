@@ -48,6 +48,7 @@ class ShippingRuleResource extends Resource
             ->schema([
                 Forms\Components\TextInput::make('name')
                     ->required()
+                    ->maxLength(255)
                     ->placeholder('e.g. Free shipping above ₹999')
                     ->columnSpanFull(),
                 Forms\Components\Radio::make('type')
@@ -59,12 +60,14 @@ class ShippingRuleResource extends Resource
                 Forms\Components\TextInput::make('amount')
                     ->label('Charge')
                     ->numeric()
+                    ->minValue(0)
                     ->prefix('₹')
                     ->default(0)
                     ->hidden(fn (Get $get) => static::ruleType($get) === ShippingRuleType::FreeAbove),
                 Forms\Components\TextInput::make('threshold')
                     ->label('Free when order is at least')
                     ->numeric()
+                    ->minValue(0)
                     ->prefix('₹')
                     ->visible(fn (Get $get) => static::ruleType($get) === ShippingRuleType::FreeAbove)
                     ->required(fn (Get $get) => static::ruleType($get) === ShippingRuleType::FreeAbove),
@@ -72,6 +75,8 @@ class ShippingRuleResource extends Resource
                     ->label('Pincodes starting with')
                     ->placeholder('e.g. 600, 641')
                     ->helperText('Press Enter after each prefix.')
+                    ->nestedRecursiveRules(['regex:/^[1-9][0-9]{0,5}$/'])
+                    ->validationMessages(['regex' => 'Each prefix is 1 to 6 digits and can\'t start with 0.'])
                     ->visible(fn (Get $get) => static::ruleType($get) === ShippingRuleType::Zone)
                     ->columnSpanFull(),
                 Forms\Components\Toggle::make('is_active')->label('Active')->default(true),

@@ -38,26 +38,26 @@
                 <div class="relative grid gap-5 sm:grid-cols-2">
                     <div>
                         <label for="c-name" class="field-label">Your name</label>
-                        <input id="c-name" name="name" value="{{ old('name', auth('web')->user()?->name) }}" required class="input @error('name') input-error @enderror">
+                        <input id="c-name" name="name" value="{{ old('name', auth('web')->user()?->name) }}" required maxlength="80" autocomplete="name" class="input @error('name') input-error @enderror">
                         @error('name') <p class="error">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label for="c-email" class="field-label">Email</label>
-                        <input id="c-email" name="email" type="email" value="{{ old('email', auth('web')->user()?->email) }}" required class="input @error('email') input-error @enderror">
+                        <input id="c-email" name="email" type="email" value="{{ old('email', auth('web')->user()?->email) }}" required maxlength="120" autocomplete="email" class="input @error('email') input-error @enderror">
                         @error('email') <p class="error">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label for="c-phone" class="field-label">Mobile <span class="font-normal text-plum-900/45">(optional)</span></label>
-                        <input id="c-phone" name="phone" inputmode="numeric" maxlength="10" value="{{ old('phone') }}" class="input @error('phone') input-error @enderror">
+                        <input id="c-phone" name="phone" inputmode="numeric" maxlength="14" autocomplete="tel-national" value="{{ old('phone') }}" class="input @error('phone') input-error @enderror">
                         @error('phone') <p class="error">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label for="c-order" class="field-label">Order number <span class="font-normal text-plum-900/45">(if any)</span></label>
-                        <input id="c-order" name="order_number" value="{{ old('order_number') }}" placeholder="GOL-2026-…" class="input">
+                        <input id="c-order" name="order_number" value="{{ old('order_number') }}" maxlength="30" autocomplete="off" placeholder="GOL-2026-…" class="input">
                     </div>
                     <div class="sm:col-span-2">
                         <label for="c-message" class="field-label">Message</label>
-                        <textarea id="c-message" name="message" rows="5" required class="input resize-none @error('message') input-error @enderror" placeholder="Tell us how we can help…">{{ old('message') }}</textarea>
+                        <textarea id="c-message" name="message" rows="5" required minlength="10" maxlength="2000" class="input resize-none @error('message') input-error @enderror" placeholder="Tell us how we can help…">{{ old('message') }}</textarea>
                         @error('message') <p class="error">{{ $message }}</p> @enderror
                     </div>
                     <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">

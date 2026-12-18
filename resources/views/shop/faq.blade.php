@@ -23,7 +23,7 @@
                         {{ $faq->question }}
                         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-600 transition" :class="open === {{ $i }} && 'rotate-45 bg-rose-600 text-white'"><x-heroicon-m-plus class="h-4 w-4" /></span>
                     </button>
-                    <div x-show="open === {{ $i }}" x-collapse><div class="prose-gift px-6 pb-6 sm:px-8">{!! $faq->answer !!}</div></div>
+                    <div x-show="open === {{ $i }}" x-collapse><div class="prose-gift px-6 pb-6 sm:px-8">{!! nl2br(e($faq->answer)) !!}</div></div>
                 </div>
             @empty
                 <p class="card p-10 text-center text-plum-900/60">Questions are coming soon. Meanwhile, just ask us!</p>

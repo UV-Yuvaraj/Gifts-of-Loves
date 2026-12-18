@@ -189,8 +189,8 @@ class OrderResource extends Resource
                     ->options(PaymentStatus::class),
                 Tables\Filters\Filter::make('placed_at')
                     ->form([
-                        Forms\Components\DatePicker::make('from')->label('Placed from')->native(false),
-                        Forms\Components\DatePicker::make('until')->label('Placed until')->native(false),
+                        Forms\Components\DatePicker::make('from')->label('Placed from')->native(false)->maxDate(fn (Forms\Get $get) => $get('until')),
+                        Forms\Components\DatePicker::make('until')->label('Placed until')->native(false)->minDate(fn (Forms\Get $get) => $get('from')),
                     ])
                     ->query(fn (Builder $query, array $data) => $query
                         ->when($data['from'] ?? null, fn ($q, $date) => $q->whereDate('placed_at', '>=', $date))

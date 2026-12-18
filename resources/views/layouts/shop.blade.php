@@ -39,7 +39,7 @@
                 <div class="flex shrink-0 animate-marquee gap-16 pr-16">
                     @for ($i = 0; $i < 6; $i++)
                         @if ($announcement['link'])
-                            <a href="{{ $announcement['link'] }}" class="hover:underline">✦ {{ $announcement['text'] }}</a>
+                            <a href="{{ safe_link($announcement['link']) }}" class="hover:underline">✦ {{ $announcement['text'] }}</a>
                         @else
                             <span>✦ {{ $announcement['text'] }}</span>
                         @endif

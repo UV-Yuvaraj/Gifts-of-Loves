@@ -315,4 +315,28 @@ class CheckoutTest extends TestCase
         $this->assertSame(0, Order::where('user_id', $user->id)->count());
         $this->assertSame(1, $product->fresh()->stock_qty);
     }
+
+    public function test_new_address_checks_the_pincode_and_accepts_a_spaced_phone(): void
+    {
+        $user = $this->customer();
+        $this->cartFor($user, $this->stockedProduct(5), 1);
+        $this->actingAs($user, 'web');
+
+        $address = ['name' => 'Amma', 'phone' => '+91 98765 05678', 'line1' => '12 Rose Street', 'line2' => '', 'landmark' => '',
+            'city' => 'Chennai', 'state' => 'Tamil Nadu', 'type' => 'home', 'is_default' => false];
+
+        Livewire::test(CheckoutPage::class)
+            ->call('newAddress')
+            ->set('address', $address + ['pincode' => '012345'])
+            ->call('saveAddress')
+            ->assertHasErrors('address.pincode');
+
+        Livewire::test(CheckoutPage::class)
+            ->call('newAddress')
+            ->set('address', $address + ['pincode' => '600 001'])
+            ->call('saveAddress')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('addresses', ['user_id' => $user->id, 'pincode' => '600001', 'phone' => '9876505678']);
+    }
 }

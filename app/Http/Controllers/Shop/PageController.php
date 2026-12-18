@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\Setting;
+use App\Support\IndianPhone;
 use App\Support\ShopCache;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -34,14 +35,18 @@ class PageController extends Controller
 
     public function sendContact(Request $request): RedirectResponse
     {
+        if ($request->filled('phone')) {
+            $request->merge(['phone' => IndianPhone::tenDigits($request->input('phone'))]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email', 'max:120'],
-            'phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
+            'phone' => ['nullable', 'regex:'.IndianPhone::PATTERN],
             'order_number' => ['nullable', 'string', 'max:30'],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
             'website' => ['prohibited'], // honeypot
-        ], ['phone.regex' => 'Enter a 10-digit Indian mobile number.']);
+        ], ['phone.regex' => IndianPhone::MESSAGE]);
 
         $to = Setting::get('order_alert_email') ?: Setting::get('store_email');
 

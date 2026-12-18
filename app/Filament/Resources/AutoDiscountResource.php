@@ -59,6 +59,7 @@ class AutoDiscountResource extends Resource
             ->schema([
                 Forms\Components\TextInput::make('name')
                     ->required()
+                    ->maxLength(255)
                     ->placeholder('e.g. Keychain Fest')
                     ->columnSpanFull(),
                 Forms\Components\ToggleButtons::make('type')

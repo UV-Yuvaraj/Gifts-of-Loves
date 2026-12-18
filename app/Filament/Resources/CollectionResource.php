@@ -3,18 +3,14 @@
 namespace App\Filament\Resources;
 
 use App\Enums\CollectionType;
+use App\Enums\CouponAppliesTo;
+use App\Enums\ProductStatus;
 use App\Filament\Concerns\RestrictedToArea;
 use App\Filament\Resources\CollectionResource\Pages;
 use App\Models\Category;
-use App\Enums\CouponAppliesTo;
-use App\Enums\ProductStatus;
 use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ProductCollection;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\HtmlString;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -23,6 +19,10 @@ use Filament\Resources\Resource;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 /** "Valentine's Day Edition", "Under ₹299", "Best sellers"… */
@@ -68,6 +68,7 @@ class CollectionResource extends Resource
                             ->schema([
                                 Forms\Components\TextInput::make('name')
                                     ->required()
+                                    ->maxLength(255)
                                     ->placeholder('e.g. Valentine’s Day Edition')
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state, string $operation) {
@@ -272,15 +273,15 @@ class CollectionResource extends Resource
                             ->visible(fn (Get $get) => static::isRule($get))
                             ->columns(2)
                             ->schema([
-                                Forms\Components\TextInput::make('rules.price_lte')->label('Price up to')->numeric()->prefix('₹')->placeholder('e.g. 299')->live(onBlur: true),
-                                Forms\Components\TextInput::make('rules.price_gte')->label('Price from')->numeric()->prefix('₹')->live(onBlur: true),
+                                Forms\Components\TextInput::make('rules.price_lte')->label('Price up to')->numeric()->minValue(0)->prefix('₹')->placeholder('e.g. 299')->live(onBlur: true),
+                                Forms\Components\TextInput::make('rules.price_gte')->label('Price from')->numeric()->minValue(0)->prefix('₹')->live(onBlur: true),
                                 Forms\Components\Select::make('rules.category_ids')
                                     ->label('In categories')
                                     ->options(fn () => Category::treeOptions())
                                     ->multiple()
                                     ->live()
                                     ->columnSpanFull(),
-                                Forms\Components\TextInput::make('rules.new_within_days')->label('Added in the last')->numeric()->suffix('days')->live(onBlur: true),
+                                Forms\Components\TextInput::make('rules.new_within_days')->label('Added in the last')->integer()->minValue(1)->suffix('days')->live(onBlur: true),
                                 Forms\Components\Group::make([
                                     Forms\Components\Toggle::make('rules.on_sale')->label('Only items on sale')->live(),
                                     Forms\Components\Toggle::make('rules.featured')->label('Only featured items')->live(),

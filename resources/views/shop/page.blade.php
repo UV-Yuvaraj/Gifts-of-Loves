@@ -12,7 +12,7 @@
             <div class="mx-auto mt-8 flex max-w-xs items-center gap-3 text-rose-300"><span class="h-px flex-1 bg-current"></span>♥<span class="h-px flex-1 bg-current"></span></div>
         </header>
         <div class="card mt-10 px-6 py-10 sm:px-14 sm:py-14">
-            <div class="prose-gift">{!! $page->content !!}</div>
+            <div class="prose-gift">{!! str($page->content ?? '')->sanitizeHtml() !!}</div>
         </div>
         <div class="mt-10 flex flex-wrap items-center justify-center gap-3 text-sm">
             <span class="text-plum-900/55">Something unclear?</span>

@@ -128,7 +128,7 @@
                                 @break
 
                             @case(FieldType::Date)
-                                <input id="f{{ $key }}" type="date" wire:model.blur="answers.{{ $key }}" @class(['input', 'input-error' => $errors->has("answers.$key")])>
+                                <input id="f{{ $key }}" type="date" min="{{ \App\Livewire\ProductBuyBox::EARLIEST_DATE }}" max="{{ \App\Livewire\ProductBuyBox::latestDate() }}" wire:model.blur="answers.{{ $key }}" @class(['input', 'input-error' => $errors->has("answers.$key")])>
                                 @break
 
                             @case(FieldType::Photo)

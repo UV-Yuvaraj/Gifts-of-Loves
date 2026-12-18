@@ -28,7 +28,7 @@
             '@type' => 'Offer', 'priceCurrency' => 'INR', 'price' => $offer->final, 'url' => route('product', $product),
             'availability' => ($product->is_made_to_order || ! $product->track_stock || $product->stock_qty > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         ],
-    ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
 @section('content')
@@ -170,7 +170,7 @@
                 </div>
                 <div class="card p-6 sm:p-8">
                     <div x-show="tab === 'story'" class="prose-gift">
-                        {!! $product->description ?: '<p>'.e($product->short_description).'</p>' !!}
+                        {!! $product->description ? str($product->description)->sanitizeHtml() : '<p>'.e($product->short_description).'</p>' !!}
                     </div>
                     <div x-show="tab === 'delivery'" x-cloak class="prose-gift">
                         <ul>

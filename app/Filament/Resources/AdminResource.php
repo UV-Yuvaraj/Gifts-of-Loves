@@ -47,7 +47,7 @@ class AdminResource extends Resource
         return $form
             ->columns(2)
             ->schema([
-                Forms\Components\TextInput::make('name')->required(),
+                Forms\Components\TextInput::make('name')->required()->maxLength(255),
                 Forms\Components\TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
                 Forms\Components\Radio::make('role')
                     ->options(AdminRole::class)

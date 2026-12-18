@@ -6,6 +6,7 @@ use App\Enums\BannerPosition;
 use App\Filament\Concerns\RestrictedToArea;
 use App\Filament\Resources\BannerResource\Pages;
 use App\Models\Banner;
+use App\Rules\SafeLink;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -41,6 +42,7 @@ class BannerResource extends Resource
                     ->image()
                     ->imageEditor()
                     ->imageEditorAspectRatios(['16:6', '16:9'])
+                    ->maxSize(4096)
                     ->disk('public')
                     ->directory('banners')
                     ->visibility('public')
@@ -50,13 +52,14 @@ class BannerResource extends Resource
                     ->image()
                     ->imageEditor()
                     ->imageEditorAspectRatios(['4:5', '1:1'])
+                    ->maxSize(4096)
                     ->disk('public')
                     ->directory('banners')
                     ->visibility('public'),
-                Forms\Components\TextInput::make('title')->required()->placeholder('e.g. Love, framed'),
-                Forms\Components\TextInput::make('subtitle')->placeholder('e.g. Valentine’s Day Edition is here'),
+                Forms\Components\TextInput::make('title')->required()->maxLength(255)->placeholder('e.g. Love, framed'),
+                Forms\Components\TextInput::make('subtitle')->maxLength(255)->placeholder('e.g. Valentine’s Day Edition is here'),
                 Forms\Components\TextInput::make('button_text')->placeholder('Shop now')->maxLength(40),
-                Forms\Components\TextInput::make('link')->placeholder('/collection/valentines-day-edition'),
+                Forms\Components\TextInput::make('link')->maxLength(255)->rule(new SafeLink)->placeholder('/collection/valentines-day-edition'),
                 Forms\Components\Select::make('position')
                     ->options(BannerPosition::class)
                     ->default(BannerPosition::HomeHero->value)

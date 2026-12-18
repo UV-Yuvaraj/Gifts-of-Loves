@@ -40,3 +40,11 @@ if (! function_exists('inr_short')) {
         };
     }
 }
+
+if (! function_exists('safe_link')) {
+    /** An admin-entered link, or the fallback when it isn't a site path or http(s) address (see SafeLink). */
+    function safe_link(?string $url, string $fallback = '#'): string
+    {
+        return filled($url) && \App\Rules\SafeLink::passes($url) ? $url : $fallback;
+    }
+}

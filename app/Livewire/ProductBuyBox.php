@@ -41,6 +41,13 @@ class ProductBuyBox extends Component
 
     public int $qty = 1;
 
+    public const EARLIEST_DATE = '1900-01-01';
+
+    public static function latestDate(): string
+    {
+        return today()->addYears(5)->toDateString();
+    }
+
     public string $pincode = '';
 
     public ?array $pincodeResult = null;
@@ -164,6 +171,7 @@ class ProductBuyBox extends Component
     {
         $this->resetValidation('pincode');
         $this->pincodeResult = null;
+        $this->pincode = preg_replace('/\s+/', '', $this->pincode);
 
         if (! preg_match('/^[1-9]\d{5}$/', $this->pincode)) {
             $this->addError('pincode', 'Enter a valid 6-digit pincode.');
@@ -234,7 +242,8 @@ class ProductBuyBox extends Component
             match ($field->type) {
                 FieldType::Text, FieldType::Textarea => $rules[$key] = [$required, 'string', 'max:'.($field->max_length ?: ($field->type === FieldType::Text ? 40 : 500))],
                 FieldType::Select => $rules[$key] = [$required, \Illuminate\Validation\Rule::in(collect($field->options ?? [])->pluck('label')->all())],
-                FieldType::Date => $rules[$key] = [$required, 'date'],
+                // Past dates are fine (an anniversary); far-off years are typos.
+                FieldType::Date => $rules[$key] = [$required, 'date_format:Y-m-d', 'after_or_equal:'.self::EARLIEST_DATE, 'before_or_equal:'.self::latestDate()],
                 FieldType::Photo => null,
             };
         }
@@ -264,6 +273,9 @@ class ProductBuyBox extends Component
             $messages["answers.{$field->id}.required"] = "Please fill in “{$field->label}”.";
             $messages["answers.{$field->id}.max"] = "“{$field->label}” can be at most :max letters.";
             $messages["answers.{$field->id}.in"] = "Please choose an option for “{$field->label}”.";
+            $messages["answers.{$field->id}.date_format"] = "Please pick a date for “{$field->label}”.";
+            $messages["answers.{$field->id}.after_or_equal"] = "Please check the year in “{$field->label}”.";
+            $messages["answers.{$field->id}.before_or_equal"] = "Please check the year in “{$field->label}”.";
             $messages["photos.{$field->id}.required"] = "Please add your photo(s) for “{$field->label}”.";
             $messages["photos.{$field->id}.min"] = "“{$field->label}” needs at least :min photos.";
             $messages["photos.{$field->id}.max"] = "“{$field->label}” takes at most :max photos.";
