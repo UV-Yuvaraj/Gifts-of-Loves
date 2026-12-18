@@ -228,19 +228,22 @@ class DeliveryAndBirthdayTest extends TestCase
         Product::whereKey($products->pluck('id'))->update(['open_box_allowed' => true, 'open_box_fee' => null]);
         Setting::put(['open_box_fee' => '49']);
         $order = $order->fresh();
+        // A fresh copy: the bulk update above skipped the models in memory, and the seeder picks the products at
+        // random, so a product seeded as "not allowed" would make forceFill(false) a no-op that saves nothing.
+        $first = $products->first()->fresh();
 
         $this->assertTrue($order->openBoxAvailable());
         $this->assertSame(49.0, $order->openBoxDefaultFee());
 
         // One gift with its own (higher) fee sets the fee for the parcel.
-        $products->first()->forceFill(['open_box_fee' => 99])->save();
+        $first->forceFill(['open_box_fee' => 99])->save();
         $this->assertSame(99.0, $order->fresh()->openBoxDefaultFee());
 
         // One sealed gift blocks open-box for the whole order.
-        $products->first()->forceFill(['open_box_allowed' => false])->save();
+        $first->forceFill(['open_box_allowed' => false])->save();
         $order = $order->fresh();
         $this->assertFalse($order->openBoxAvailable());
-        $this->assertContains($order->items->first(fn ($item) => $item->product_id === $products->first()->id)->product_name, $order->openBoxBlockers());
+        $this->assertContains($order->items->first(fn ($item) => $item->product_id === $first->id)->product_name, $order->openBoxBlockers());
 
         // And the store-wide switch beats everything.
         Product::whereKey($products->pluck('id'))->update(['open_box_allowed' => true]);
