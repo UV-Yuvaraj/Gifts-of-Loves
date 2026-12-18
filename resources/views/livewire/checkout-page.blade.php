@@ -24,7 +24,7 @@
             @endforeach
         </ol>
 
-        <div class="mt-10 grid gap-8 lg:grid-cols-12">
+        <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div class="space-y-6 lg:col-span-7">
 
                 {{-- ── 1. Address ─────────────────────────────── --}}
@@ -39,7 +39,7 @@
 
                     @if ($addresses->isNotEmpty())
                         {{-- Optimistic: the card is ticked at once (pickOne in app.js); delivery charge and totals follow from the server. --}}
-                        <div class="mt-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Saved addresses"
+                        <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Saved addresses"
                              x-data="pickOne(v => $wire.chooseAddress(Number(v)))" data-picked="{{ $addingAddress ? '' : $addressId }}">
                             @foreach ($addresses as $address)
                                 @php $active = ! $addingAddress && $address->id === $addressId; @endphp

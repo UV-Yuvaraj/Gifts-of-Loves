@@ -219,7 +219,7 @@
                 class="btn-primary btn-lg flex-1">
             <span wire:loading.remove wire:target="addToCart"><x-heroicon-o-shopping-bag class="h-5 w-5" /></span>
             <svg wire:loading wire:target="addToCart" class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-            Add to cart · <span class="transition-opacity" :class="confirming && 'opacity-70'" x-text="$inr(Number($root.dataset.unit) * qty)">{{ inr($offer->final * $qty, false) }}</span>
+            <span>Add to cart · <span class="transition-opacity" :class="confirming && 'opacity-70'" x-text="$inr(Number($root.dataset.unit) * qty)">{{ inr($offer->final * $qty, false) }}</span></span>
         </button>
         <button type="button" wire:click="addToCart(true)" wire:loading.attr="disabled" x-bind:disabled="uploading" @disabled($stock === 0)
                 class="btn-dark btn-lg w-full sm:w-auto">

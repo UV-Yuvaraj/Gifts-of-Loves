@@ -8,14 +8,12 @@
             From “yes!” to the doorstep. Tap a stage to open those orders.
         </x-slot>
 
+        {{-- Beside the heading from sm up; on phones the badges would squeeze the description to a word per line, so they sit below it. --}}
         <x-slot name="headerEnd">
-            <div class="flex flex-wrap items-center gap-2">
-                @if ($needsAction > 0)
-                    <x-filament::badge color="primary" icon="heroicon-m-bolt">{{ $needsAction }} need your hands</x-filament::badge>
-                @endif
-                <x-filament::badge color="success" icon="heroicon-m-heart">{{ $deliveredThisWeek }} delivered this week</x-filament::badge>
-            </div>
+            <div class="hidden flex-wrap items-center justify-end gap-2 sm:flex">@include('filament.widgets.partials.order-pipeline-badges')</div>
         </x-slot>
+
+        <div class="mb-3 flex flex-wrap items-center gap-2 sm:hidden">@include('filament.widgets.partials.order-pipeline-badges')</div>
 
         <div class="gol-pipeline pt-2">
             @foreach ($stages as $stage)

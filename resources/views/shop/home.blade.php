@@ -147,7 +147,7 @@
                 <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-rose-500/30 blur-3xl"></div>
                 <div class="pointer-events-none absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-gold-500/20 blur-3xl"></div>
 
-                <div class="relative grid items-center gap-12 lg:grid-cols-2">
+                <div class="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
                     <div>
                         <p class="text-xs font-bold uppercase tracking-[0.2em] text-gold-300">Try it, it's free</p>
                         <h2 class="mt-3 font-display text-4xl font-semibold leading-tight sm:text-5xl">Type a name.<br><em class="text-rose-300">Watch it become a gift.</em></h2>
@@ -176,15 +176,15 @@
                         <div class="flex flex-col items-center justify-center">
                             <div class="relative flex h-24 w-full max-w-[15rem] items-center justify-center">
                                 <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-[#e8b4a0] to-transparent"></div>
-                                <div class="relative rounded-full bg-[linear-gradient(135deg,#f6d1c1,#e0a58c_45%,#f8dccf_60%,#c98a70)] px-6 py-3 shadow-[0_15px_30px_-12px_rgba(0,0,0,.6)]">
-                                    <span class="font-display text-xl font-semibold italic tracking-wide text-[#7a3d2a]" x-text="shown"></span>
+                                <div class="relative min-w-0 max-w-full rounded-full bg-[linear-gradient(135deg,#f6d1c1,#e0a58c_45%,#f8dccf_60%,#c98a70)] px-6 py-3 shadow-[0_15px_30px_-12px_rgba(0,0,0,.6)]">
+                                    <span class="block truncate font-display text-xl font-semibold italic tracking-wide text-[#7a3d2a]" x-text="shown"></span>
                                 </div>
                             </div>
                             <p class="mt-1 text-center text-xs text-white/50">Rose-gold name bracelet</p>
                         </div>
                         {{-- photo frame --}}
                         <div class="flex flex-col items-center justify-center">
-                            <div class="w-40 rotate-3 rounded-lg bg-white p-2.5 pb-9 shadow-[0_20px_40px_-15px_rgba(0,0,0,.6)]">
+                            <div class="w-full max-w-[10rem] rotate-3 rounded-lg bg-white p-2.5 pb-9 shadow-[0_20px_40px_-15px_rgba(0,0,0,.6)]">
                                 <div class="aspect-square rounded bg-gradient-to-br from-rose-200 via-cream-200 to-gold-200"></div>
                                 <p class="mt-2 truncate text-center font-script text-xl text-plum-800" x-text="'love, ' + shown"></p>
                             </div>
@@ -200,7 +200,7 @@
     @foreach ($featured as $block)
         @php $collection = $block['collection']; @endphp
         <section class="section">
-            <div class="shell grid gap-6 lg:grid-cols-12">
+            <div class="shell grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <a href="{{ route('collection', $collection) }}"
                    class="group relative flex min-h-[22rem] flex-col justify-end overflow-hidden rounded-4xl bg-gradient-to-br from-rose-600 via-rose-700 to-plum-900 p-8 text-white shadow-lift lg:col-span-4">
                     @if ($collection->banner_image)

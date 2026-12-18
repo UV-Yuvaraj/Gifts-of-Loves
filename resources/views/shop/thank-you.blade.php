@@ -95,9 +95,9 @@
             </div>
         @endif
 
-        <div class="mt-10 grid gap-6 lg:grid-cols-12">
+        <div class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
             {{-- ── Facts ──────────────────────────────────────── --}}
-            <div class="grid gap-4 sm:grid-cols-3 lg:col-span-12">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-12">
                 <div class="card flex items-center gap-4 p-5">
                     <span class="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-rose-50 text-rose-600"><x-heroicon-o-calendar-days class="h-6 w-6" /></span>
                     <span><span class="block text-xs font-semibold uppercase tracking-wider text-plum-900/45">Arrives by</span>
