@@ -26,7 +26,7 @@
 
             <div @class(['relative mt-5 overflow-hidden rounded-[2.25rem]', 'min-h-[15rem] bg-plum-900 text-white shadow-lift' => $imageUrl, 'bg-gradient-to-br from-rose-100 via-cream-50 to-gold-100' => ! $imageUrl])>
                 @if ($imageUrl)
-                    <img src="{{ $imageUrl }}" alt="" class="absolute inset-0 h-full w-full object-cover">
+                    <img src="{{ $imageUrl }}" alt="" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover">
                     <div class="absolute inset-0 bg-gradient-to-r from-plum-950/85 via-plum-950/45 to-transparent"></div>
                 @else
                     <div class="paper absolute inset-0 opacity-70"></div>
@@ -168,7 +168,7 @@
                 @else
                     <div class="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3">
                         @foreach ($products as $product)
-                            <x-shop.product-card :product="$product" class="animate-rise" style="animation-delay: {{ min($loop->index, 8) * 45 }}ms" />
+                            <x-shop.product-card :product="$product" :eager="$loop->index < 4 && ! $imageUrl" class="animate-rise" style="animation-delay: {{ min($loop->index, 8) * 45 }}ms" />
                         @endforeach
                     </div>
                     <div class="mt-12">{{ $products->onEachSide(1)->links('shop.partials.pagination') }}</div>

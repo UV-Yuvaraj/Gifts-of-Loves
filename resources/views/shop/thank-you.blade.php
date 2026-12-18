@@ -149,7 +149,7 @@
                         @foreach ($order->items as $item)
                             @php $texts = $item->personalizations->filter(fn ($p) => $p->type !== FieldType::Photo && filled($p->value_text)); @endphp
                             <li class="flex gap-3">
-                                <img src="{{ $item->image_url ?? asset('images/placeholder-gift.svg') }}" alt="" class="h-14 w-14 flex-none rounded-xl object-cover">
+                                <img src="{{ $item->image_url ?? asset('images/placeholder-gift.svg') }}" alt="" loading="lazy" decoding="async" class="h-14 w-14 flex-none rounded-xl object-cover">
                                 <span class="min-w-0 flex-1 text-sm">
                                     <span class="block font-semibold">{{ $item->product_name }} <span class="font-normal text-plum-900/45">× {{ $item->qty }}</span></span>
                                     @if ($texts->isNotEmpty())

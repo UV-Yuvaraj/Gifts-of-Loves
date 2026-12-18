@@ -32,6 +32,8 @@
             <img
                 src="{{ $rider->photo_url ?? app(\App\Filament\AvatarProviders\InitialsAvatarProvider::class)->get($rider) }}"
                 alt=""
+                loading="lazy"
+                decoding="async"
                 class="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-white/10"
             >
             <div class="min-w-0 flex-1">

@@ -91,7 +91,8 @@ class Setting extends Model
 
     public static function allCached(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, function () {
+        // memo(): read the shared cache once per request, not once per setting.
+        return Cache::memo()->rememberForever(self::CACHE_KEY, function () {
             if (! Schema::hasTable('settings')) {
                 return [];
             }
@@ -111,6 +112,6 @@ class Setting extends Model
             static::updateOrCreate(['key' => $key], ['value' => is_array($value) ? json_encode($value) : $value]);
         }
 
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 }

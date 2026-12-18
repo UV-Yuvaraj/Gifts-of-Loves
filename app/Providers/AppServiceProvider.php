@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         // One per request: they remember the cart, offers and shipping rules while a page is built.
         $this->app->scoped(\App\Services\CartService::class);
         $this->app->scoped(\App\Services\PriceCalculator::class);
+        $this->app->scoped(\App\Services\Catalog::class);
     }
 
     public function boot(): void
@@ -29,11 +30,26 @@ class AppServiceProvider extends ServiceProvider
         // Catch typos in attribute names while developing.
         Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
 
+        // N+1 guard (CLAUDE.md rule 1): reading a relation that wasn't eager-loaded, on a model that came
+        // from a list, fails the tests; while developing it is logged instead of breaking the page.
+        Model::preventLazyLoading(! $this->app->isProduction());
+
+        if (! $this->app->runningUnitTests()) {
+            Model::handleLazyLoadingViolationUsing(fn (Model $model, string $relation) => logger()->warning(
+                'N+1 query: '.$model::class.'::'.$relation.' was lazy-loaded. Add it to with() / load().'
+            ));
+        }
+
         // Admin tables: bigger pages to choose from. (Ticking the header box selects
         // the page; the "Select all N across every page" link then selects everything.)
         Table::configureUsing(fn (Table $table) => $table
             ->paginated([10, 25, 50, 100, 250])
             ->defaultPaginationPageOption(25));
+
+        // Table thumbnails load as they scroll into view (CLAUDE.md rule 4).
+        // Columns that add their own attributes must pass merge: true to keep these.
+        \Filament\Tables\Columns\ImageColumn::configureUsing(fn (\Filament\Tables\Columns\ImageColumn $column) => $column
+            ->extraImgAttributes(['loading' => 'lazy', 'decoding' => 'async'], merge: true));
 
         $this->configureFeedback();
         $this->configureShop();
@@ -92,14 +108,12 @@ class AppServiceProvider extends ServiceProvider
         ));
     }
 
-    /** Storefront: shared header/footer data, refreshed when the admin changes the menu or pages. */
+    /** Storefront: shared header/footer data and other cached shop data, refreshed when the admin changes it. */
     private function configureShop(): void
     {
         \Illuminate\Support\Facades\View::composer(['layouts.shop', 'shop.contact', 'shop.home'], \App\View\Composers\ShopComposer::class);
 
-        foreach ([\App\Models\Category::class, \App\Models\Page::class, \App\Models\ProductCollection::class] as $model) {
-            $model::saved(fn () => \Illuminate\Support\Facades\Cache::forget(\App\View\Composers\ShopComposer::CACHE_KEY));
-            $model::deleted(fn () => \Illuminate\Support\Facades\Cache::forget(\App\View\Composers\ShopComposer::CACHE_KEY));
-        }
+        // Clear the shop caches when the admin changes their source data (CLAUDE.md rule 3).
+        \App\Support\ShopCache::watch();
     }
 }

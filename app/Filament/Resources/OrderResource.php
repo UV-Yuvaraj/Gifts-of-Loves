@@ -52,7 +52,8 @@ class OrderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Order::status(OrderStatus::needsAction())->count();
+        // once(): Filament asks for the badge several times while building the menu.
+        $count = once(fn () => Order::status(OrderStatus::needsAction())->count());
 
         return $count ?: null;
     }

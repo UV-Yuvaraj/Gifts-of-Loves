@@ -4,28 +4,27 @@ namespace App\View\Composers;
 
 use App\Models\Category;
 use App\Models\Page;
-use App\Models\ProductCollection;
 use App\Models\Setting;
-use Illuminate\Support\Facades\Cache;
+use App\Support\ShopCache;
 use Illuminate\View\View;
 
 /** Menu, footer links and store details for every shop page (cached; cleared when the admin saves). */
 class ShopComposer
 {
-    public const CACHE_KEY = 'shop.chrome';
+    public const CACHE_KEY = ShopCache::CHROME;
 
     public function compose(View $view): void
     {
-        $chrome = Cache::remember(self::CACHE_KEY, now()->addMinutes(10), fn () => [
+        $chrome = ShopCache::remember(self::CACHE_KEY, fn () => [
             'menu' => Category::query()->active()->whereNull('parent_id')->orderBy('sort_order')
                 ->with(['children' => fn ($q) => $q->where('is_active', true)])
                 ->get(['id', 'name', 'slug', 'image', 'parent_id']),
-            'menuCollections' => ProductCollection::query()->where('is_active', true)->orderBy('sort_order')->get()
-                ->filter->isLive()->take(4)->values(),
             'footerPages' => Page::query()->where('is_active', true)->orderBy('title')->get(['id', 'title', 'slug']),
         ]);
 
         $view->with($chrome + [
+            // Filtered on every request so a collection appears and disappears on its exact start/end time.
+            'menuCollections' => ShopCache::liveCollections()->take(4),
             'store' => [
                 'name' => Setting::get('store_name'),
                 'tagline' => Setting::get('store_tagline'),

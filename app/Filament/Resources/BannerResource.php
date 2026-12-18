@@ -79,7 +79,7 @@ class BannerResource extends Resource
                     ->disk('public')
                     ->width(180)
                     ->height(68)
-                    ->extraImgAttributes(['class' => 'rounded-xl object-cover shadow-sm']),
+                    ->extraImgAttributes(['class' => 'rounded-xl object-cover shadow-sm'], merge: true),
                 Tables\Columns\TextColumn::make('title')
                     ->weight(FontWeight::SemiBold)
                     ->description(fn (Banner $record) => $record->subtitle)

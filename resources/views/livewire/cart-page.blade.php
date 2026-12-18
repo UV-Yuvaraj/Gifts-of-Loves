@@ -55,9 +55,12 @@
                         $product = $item->product;
                         $image = $product->images->sortByDesc('is_primary')->first();
                     @endphp
-                    <li wire:key="line-{{ $item->id }}" class="card relative flex gap-4 p-4 sm:gap-6 sm:p-5" wire:loading.class="opacity-60" wire:target="remove({{ $item->id }}), updateQty({{ $item->id }})">
+                    {{-- Optimistic: quantity and remove change at once; prices wait for the server (cartLine in app.js). --}}
+                    <li wire:key="line-{{ $item->id }}" x-data="cartLine({{ $item->id }})" data-qty="{{ $line['qty'] }}"
+                        x-show="! removed" x-transition:leave="transition duration-200" x-transition:leave-end="opacity-0 scale-95"
+                        class="card relative flex gap-4 p-4 sm:gap-6 sm:p-5">
                         <a href="{{ route('product', $product) }}" class="h-28 w-24 shrink-0 overflow-hidden rounded-2xl bg-cream-200 sm:h-36 sm:w-32">
-                            <img src="{{ $image ? $image->sizeUrl(300) : asset('images/placeholder-gift.svg') }}" alt="" class="h-full w-full object-cover">
+                            <img src="{{ $image ? $image->sizeUrl(300) : asset('images/placeholder-gift.svg') }}" alt="" class="h-full w-full object-cover" @if ($loop->index >= 3) loading="lazy" decoding="async" @endif>
                         </a>
                         <div class="flex min-w-0 flex-1 flex-col">
                             <div class="flex items-start justify-between gap-3">
@@ -67,7 +70,7 @@
                                         <p class="mt-0.5 text-xs text-plum-900/55">{{ $item->variant->label }}</p>
                                     @endif
                                 </div>
-                                <button type="button" wire:click="remove({{ $item->id }})" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-plum-900/40 hover:bg-rose-50 hover:text-rose-600" aria-label="Remove {{ $product->name }}">
+                                <button type="button" @click="remove()" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-plum-900/40 hover:bg-rose-50 hover:text-rose-600" aria-label="Remove {{ $product->name }}">
                                     <x-heroicon-o-trash class="h-5 w-5" />
                                 </button>
                             </div>
@@ -78,7 +81,7 @@
                                         @if ($p->field?->type === FieldType::Photo)
                                             <span class="flex items-center gap-1">
                                                 @foreach (array_slice($p->file_paths ?? [], 0, 4) as $i => $path)
-                                                    <img src="{{ route('cart.photo', [$p, $i]) }}" alt="Your photo" class="h-9 w-9 rounded-lg object-cover ring-2 ring-white" loading="lazy">
+                                                    <img src="{{ route('cart.photo', [$p, $i]) }}" alt="Your photo" class="h-9 w-9 rounded-lg object-cover ring-2 ring-white" loading="lazy" decoding="async">
                                                 @endforeach
                                                 @if (count($p->file_paths ?? []) > 4)<span class="text-xs font-semibold text-plum-900/50">+{{ count($p->file_paths) - 4 }}</span>@endif
                                             </span>
@@ -94,11 +97,11 @@
 
                             <div class="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
                                 <div class="flex items-center rounded-full bg-cream-100 p-0.5">
-                                    <button type="button" wire:click="updateQty({{ $item->id }}, {{ $line['qty'] - 1 }})" class="grid h-8 w-8 place-items-center rounded-full hover:bg-white" aria-label="Fewer"><x-heroicon-m-minus class="h-3.5 w-3.5" /></button>
-                                    <span class="w-7 text-center text-sm font-semibold tabular-nums">{{ $line['qty'] }}</span>
-                                    <button type="button" wire:click="updateQty({{ $item->id }}, {{ $line['qty'] + 1 }})" class="grid h-8 w-8 place-items-center rounded-full hover:bg-white" aria-label="More"><x-heroicon-m-plus class="h-3.5 w-3.5" /></button>
+                                    <button type="button" @click="change(-1)" class="grid h-8 w-8 place-items-center rounded-full hover:bg-white" aria-label="Fewer"><x-heroicon-m-minus class="h-3.5 w-3.5" /></button>
+                                    <span class="w-7 text-center text-sm font-semibold tabular-nums" x-text="qty" aria-live="polite">{{ $line['qty'] }}</span>
+                                    <button type="button" @click="change(1)" class="grid h-8 w-8 place-items-center rounded-full hover:bg-white" aria-label="More"><x-heroicon-m-plus class="h-3.5 w-3.5" /></button>
                                 </div>
-                                <div class="text-right">
+                                <div class="text-right transition-opacity" :class="pending && 'opacity-40'">
                                     @if ($line['auto'] > 0)
                                         <p class="text-xs text-plum-900/40 line-through">{{ inr($line['gross'], false) }}</p>
                                         <p class="font-display text-lg font-semibold">{{ inr($line['gross'] - $line['auto']) }}</p>
@@ -121,7 +124,7 @@
 
             {{-- ── Summary ───────────────────────────────────────── --}}
             <aside class="lg:col-span-4">
-                <div class="card sticky top-36 p-6">
+                <div class="card sticky top-36 p-6 transition-opacity" wire:loading.class="opacity-60" wire:target="updateQty, remove">
                     <p class="font-display text-xl font-semibold">Order summary</p>
 
                     {{-- Coupon --}}

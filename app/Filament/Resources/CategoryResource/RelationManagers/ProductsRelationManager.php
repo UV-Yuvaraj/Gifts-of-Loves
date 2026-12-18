@@ -58,6 +58,7 @@ class ProductsRelationManager extends RelationManager
     {
         /** @var Category $category */
         $category = $this->getOwnerRecord();
+        $treeIds = static::categoryIds($category); // once, not once per row
 
         return $table
             ->query(static::productsQuery($category)->with(['primaryImage', 'primaryCategory']))
@@ -69,7 +70,7 @@ class ProductsRelationManager extends RelationManager
                     ->disk('public')
                     ->square()
                     ->size(48)
-                    ->extraImgAttributes(['class' => 'rounded-xl object-cover shadow-sm'])
+                    ->extraImgAttributes(['class' => 'rounded-xl object-cover shadow-sm'], merge: true)
                     ->defaultImageUrl(asset('images/placeholder-gift.svg')),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable(['name', 'sku'])
@@ -83,7 +84,7 @@ class ProductsRelationManager extends RelationManager
                     ->color(fn (Product $record) => $record->primary_category_id === $category->id ? 'primary' : 'gray')
                     ->formatStateUsing(fn (Product $record) => match (true) {
                         $record->primary_category_id === $category->id => 'This category',
-                        in_array($record->primary_category_id, static::categoryIds($category), true) => $record->primaryCategory?->name,
+                        in_array($record->primary_category_id, $treeIds, true) => $record->primaryCategory?->name,
                         default => 'Also listed · '.$record->primaryCategory?->name,
                     }),
                 Tables\Columns\TextColumn::make('price')

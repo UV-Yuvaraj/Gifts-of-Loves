@@ -12,6 +12,7 @@ use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ProductCollection;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Filament\Forms;
@@ -208,17 +209,17 @@ class CollectionResource extends Resource
                                         Forms\Components\Hidden::make('product_id'),
                                         Forms\Components\Placeholder::make('gift')
                                             ->hiddenLabel()
-                                            ->content(fn (Get $get) => static::productCell(static::product($get('product_id'))))
+                                            ->content(fn (Get $get) => static::productCell(static::pricingProduct($get)))
                                             ->columnSpan(['default' => 2, 'md' => 4]),
                                         Forms\Components\Placeholder::make('mrp')
                                             ->label('MRP')
-                                            ->content(fn (Get $get) => ($product = static::product($get('product_id')))
+                                            ->content(fn (Get $get) => ($product = static::pricingProduct($get))
                                                 ? inr($product->compare_at_price ?: $product->price)
                                                 : '—')
                                             ->columnSpan(['default' => 1, 'md' => 2]),
                                         Forms\Components\Placeholder::make('selling')
                                             ->label('Selling price')
-                                            ->content(fn (Get $get) => ($product = static::product($get('product_id'))) ? inr($product->price) : '—')
+                                            ->content(fn (Get $get) => ($product = static::pricingProduct($get)) ? inr($product->price) : '—')
                                             ->columnSpan(['default' => 1, 'md' => 2]),
                                         Forms\Components\TextInput::make('discount_percent')
                                             ->label('Extra % off')
@@ -232,25 +233,31 @@ class CollectionResource extends Resource
                                             ->columnSpan(['default' => 1, 'md' => 2]),
                                         Forms\Components\Placeholder::make('final')
                                             ->label('Collection price')
-                                            ->content(fn (Get $get) => static::finalCell(static::product($get('product_id')), (float) $get('discount_percent')))
+                                            ->content(fn (Get $get) => static::finalCell(static::pricingProduct($get), (float) $get('discount_percent')))
                                             ->columnSpan(['default' => 1, 'md' => 2]),
                                     ])
                                     ->loadStateFromRelationshipsUsing(fn (Forms\Components\Repeater $component, ProductCollection $record) => $component->state(
-                                        $record->products()->get()->mapWithKeys(fn (Product $product) => [
+                                        $record->products()->with('primaryImage')->get()
+                                            ->each(fn (Product $product) => static::$productCache[$product->id] = $product)
+                                            ->mapWithKeys(fn (Product $product) => [
                                             (string) Str::uuid() => [
                                                 'product_id' => (string) $product->id,
                                                 'discount_percent' => (float) $product->pivot->discount_percent,
                                             ],
                                         ])->all()
                                     ))
-                                    ->saveRelationshipsUsing(fn (ProductCollection $record, ?array $state) => $record->products()->sync(
-                                        collect($state ?? [])->values()->mapWithKeys(fn (array $row, int $i) => [
-                                            (int) $row['product_id'] => [
-                                                'sort_order' => $i,
-                                                'discount_percent' => min(max((float) ($row['discount_percent'] ?? 0), 0), 90),
-                                            ],
-                                        ])->all()
-                                    ))
+                                    // Replace every row in two queries; sync() would run one UPDATE per gift.
+                                    ->saveRelationshipsUsing(fn (ProductCollection $record, ?array $state) => DB::transaction(function () use ($record, $state) {
+                                        $record->products()->detach();
+                                        $record->products()->attach(
+                                            collect($state ?? [])->values()->mapWithKeys(fn (array $row, int $i) => [
+                                                (int) $row['product_id'] => [
+                                                    'sort_order' => $i,
+                                                    'discount_percent' => min(max((float) ($row['discount_percent'] ?? 0), 0), 90),
+                                                ],
+                                            ])->all()
+                                        );
+                                    }))
                                     ->dehydrated(false),
 
                                 Forms\Components\Placeholder::make('totals')
@@ -363,7 +370,7 @@ class CollectionResource extends Resource
             : asset('images/placeholder-gift.svg');
 
         return '<span class="gol-opt">'
-            .'<img src="'.e($image).'" alt="">'
+            .'<img src="'.e($image).'" alt="" loading="lazy" decoding="async">'
             .'<span class="gol-opt-text"><span class="gol-opt-name">'.e($product->name).'</span>'
             .'<span class="gol-opt-meta">'.e(inr($product->price)).' · '.e($product->stockLabel())
             .($product->status !== ProductStatus::Active ? ' · '.e($product->status->getLabel()) : '')
@@ -387,7 +394,36 @@ class CollectionResource extends Resource
             return null;
         }
 
-        return static::$productCache[(int) $id] ??= Product::with('primaryImage')->find($id);
+        if (! array_key_exists((int) $id, static::$productCache)) {
+            static::primeProducts([$id]);
+        }
+
+        return static::$productCache[(int) $id];
+    }
+
+    /** Load these products in one query, skipping any already loaded in this request. */
+    public static function primeProducts(iterable $ids): void
+    {
+        $missing = collect($ids)->map(fn ($id) => (int) $id)->filter()->unique()
+            ->reject(fn (int $id) => array_key_exists($id, static::$productCache));
+
+        if ($missing->isEmpty()) {
+            return;
+        }
+
+        $found = Product::with('primaryImage')->findMany($missing->all())->keyBy('id');
+
+        foreach ($missing as $id) {
+            static::$productCache[$id] = $found->get($id);
+        }
+    }
+
+    /** The product of one pricing row. The first row asked loads every row's product at once. */
+    public static function pricingProduct(Get $get): ?Product
+    {
+        static::primeProducts(collect($get('../../pricing') ?? [])->pluck('product_id'));
+
+        return static::product($get('product_id'));
     }
 
     /** Keep one pricing row per picked product: existing rows keep their % and order, new ones are added at the end. */
@@ -416,7 +452,7 @@ class CollectionResource extends Resource
 
         return new HtmlString(
             '<span class="gol-price-gift">'
-            .'<img src="'.e($image).'" alt="">'
+            .'<img src="'.e($image).'" alt="" loading="lazy" decoding="async">'
             .'<span class="min-w-0"><a href="'.e(ProductResource::getUrl('edit', ['record' => $product])).'" target="_blank" class="gol-price-gift-name">'.e($product->name).'</a>'
             .'<span class="gol-price-gift-meta">'.e($product->stockLabel())
             .($product->status !== ProductStatus::Active ? ' · <b>'.e($product->status->getLabel()).'</b>' : '')
@@ -446,6 +482,7 @@ class CollectionResource extends Resource
     {
         $mrp = $selling = $final = 0;
         $count = 0;
+        static::primeProducts(collect($rows)->pluck('product_id'));
 
         foreach ($rows as $row) {
             if (! $product = static::product($row['product_id'] ?? null)) {
@@ -464,6 +501,7 @@ class CollectionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('products'))
             ->reorderable('sort_order')
             ->defaultSort('sort_order')
             ->columns([
@@ -472,7 +510,7 @@ class CollectionResource extends Resource
                     ->disk('public')
                     ->width(96)
                     ->height(48)
-                    ->extraImgAttributes(['class' => 'rounded-lg object-cover'])
+                    ->extraImgAttributes(['class' => 'rounded-lg object-cover'], merge: true)
                     ->defaultImageUrl(asset('images/placeholder-gift.svg')),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
@@ -483,7 +521,9 @@ class CollectionResource extends Resource
                     ->color(fn (ProductCollection $record) => $record->type === CollectionType::Rule ? 'gold' : 'gray'),
                 Tables\Columns\TextColumn::make('products_total')
                     ->label('Products')
-                    ->state(fn (ProductCollection $record) => $record->resolveProducts()->count())
+                    ->state(fn (ProductCollection $record) => $record->type === CollectionType::Rule
+                        ? $record->resolveProducts()->count() // each rule is its own query
+                        : $record->products_count)
                     ->badge()
                     ->color('primary')
                     ->alignCenter(),

@@ -38,13 +38,15 @@
                     </header>
 
                     @if ($addresses->isNotEmpty())
-                        <div class="mt-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Saved addresses">
+                        {{-- Optimistic: the card is ticked at once (pickOne in app.js); delivery charge and totals follow from the server. --}}
+                        <div class="mt-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Saved addresses"
+                             x-data="pickOne(v => $wire.chooseAddress(Number(v)))" data-picked="{{ $addingAddress ? '' : $addressId }}">
                             @foreach ($addresses as $address)
                                 @php $active = ! $addingAddress && $address->id === $addressId; @endphp
-                                <button type="button" wire:key="addr-{{ $address->id }}" wire:click="chooseAddress({{ $address->id }})" role="radio" aria-checked="{{ $active ? 'true' : 'false' }}"
-                                        class="group relative rounded-3xl p-5 text-left transition {{ $active ? 'bg-rose-50/70 ring-2 ring-rose-500' : 'bg-cream-50 ring-1 ring-plum-900/10 hover:ring-rose-300' }}">
+                                <button type="button" wire:key="addr-{{ $address->id }}" @click="pick({{ $address->id }})" role="radio" aria-checked="{{ $active ? 'true' : 'false' }}" :aria-checked="is({{ $address->id }})"
+                                        class="group relative rounded-3xl bg-cream-50 p-5 text-left ring-1 ring-plum-900/10 transition aria-[checked=false]:hover:ring-rose-300 aria-checked:bg-rose-50/70 aria-checked:ring-2 aria-checked:ring-rose-500">
                                     <span class="flex items-center gap-2">
-                                        <span class="grid h-8 w-8 place-items-center rounded-full {{ $active ? 'bg-rose-600 text-white' : 'bg-white text-plum-900/50 shadow-card' }}">
+                                        <span class="grid h-8 w-8 place-items-center rounded-full bg-white text-plum-900/50 shadow-card group-aria-checked:bg-rose-600 group-aria-checked:text-white group-aria-checked:shadow-none">
                                             @switch($address->type?->value)
                                                 @case('work') <x-heroicon-m-briefcase class="h-4 w-4" /> @break
                                                 @case('other') <x-heroicon-m-map-pin class="h-4 w-4" /> @break
@@ -58,7 +60,7 @@
                                     </span>
                                     <span class="mt-3 block text-sm leading-relaxed text-plum-900/65">{{ $address->one_line }}</span>
                                     <span class="mt-2 block text-xs font-medium text-plum-900/50">+91 {{ $address->phone }}</span>
-                                    <span class="absolute right-4 top-4 grid h-6 w-6 place-items-center rounded-full transition {{ $active ? 'scale-100 bg-rose-600 text-white' : 'scale-75 opacity-0' }}"><x-heroicon-m-check class="h-4 w-4" /></span>
+                                    <span class="absolute right-4 top-4 grid h-6 w-6 scale-75 place-items-center rounded-full opacity-0 transition group-aria-checked:scale-100 group-aria-checked:bg-rose-600 group-aria-checked:text-white group-aria-checked:opacity-100"><x-heroicon-m-check class="h-4 w-4" /></span>
                                 </button>
                             @endforeach
 
@@ -277,7 +279,7 @@
                                 @endphp
                                 <li wire:key="sum-{{ $item->id }}" class="flex gap-3">
                                     <span class="relative h-16 w-14 flex-none">
-                                        <img src="{{ $image ? $image->sizeUrl(300) : asset('images/placeholder-gift.svg') }}" alt="" class="h-full w-full rounded-xl object-cover">
+                                        <img src="{{ $image ? $image->sizeUrl(300) : asset('images/placeholder-gift.svg') }}" alt="" class="h-full w-full rounded-xl object-cover" @if ($loop->index >= 3) loading="lazy" decoding="async" @endif>
                                         <span class="absolute -right-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-plum-900 px-1.5 text-[0.7rem] font-bold text-white ring-2 ring-white">{{ $line['qty'] }}</span>
                                     </span>
                                     <span class="min-w-0 flex-1">

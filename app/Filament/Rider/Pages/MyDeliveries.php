@@ -153,9 +153,14 @@ class MyDeliveries extends Dashboard
 
     // ── Actions (each gets the order id; the order must be the rider's own) ──
 
+    /** @var array<int, Order> orders already loaded in this request (modal title, form and action all ask) */
+    protected array $loadedOrders = [];
+
     protected function order(array $arguments): Order
     {
-        return $this->mine()->with('deliveryPartner')->findOrFail($arguments['order'] ?? 0);
+        $id = (int) ($arguments['order'] ?? 0);
+
+        return $this->loadedOrders[$id] ??= $this->mine()->with('deliveryPartner')->findOrFail($id);
     }
 
     protected function step(Order $order, DeliveryEvent $event, ?string $note = null): void

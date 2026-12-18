@@ -108,7 +108,7 @@
                 @foreach ($categories as $category)
                     <a href="{{ route('category', $category) }}" class="group w-40 shrink-0 snap-start sm:w-auto">
                         <div class="relative aspect-[3/4] overflow-hidden rounded-t-full rounded-b-3xl bg-cream-200 shadow-card ring-4 ring-white transition duration-500 group-hover:-translate-y-1.5 group-hover:shadow-lift">
-                            <img src="{{ $category->cover }}" alt="" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-110">
+                            <img src="{{ $category->cover }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-700 group-hover:scale-110">
                             <div class="absolute inset-0 bg-gradient-to-t from-plum-950/70 via-plum-950/0 to-transparent"></div>
                             <div class="absolute inset-x-0 bottom-0 p-4 text-white">
                                 <p class="font-display text-lg font-semibold leading-tight">{{ $category->name }}</p>
@@ -204,7 +204,7 @@
                 <a href="{{ route('collection', $collection) }}"
                    class="group relative flex min-h-[22rem] flex-col justify-end overflow-hidden rounded-4xl bg-gradient-to-br from-rose-600 via-rose-700 to-plum-900 p-8 text-white shadow-lift lg:col-span-4">
                     @if ($collection->banner_image)
-                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($collection->banner_image) }}" alt="" class="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-overlay transition duration-700 group-hover:scale-105">
+                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($collection->banner_image) }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-overlay transition duration-700 group-hover:scale-105">
                     @endif
                     <span class="absolute right-6 top-6 font-script text-6xl text-white/25">♥</span>
                     <div class="relative">
@@ -238,7 +238,7 @@
                     <a href="{{ $banner->link ?: route('search') }}" class="group relative flex min-h-[15rem] items-end overflow-hidden rounded-4xl bg-plum-900 p-7 text-white shadow-card">
                         <picture>
                             @if ($banner->mobile_image)<source media="(max-width: 640px)" srcset="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($banner->mobile_image) }}">@endif
-                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($banner->image) }}" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($banner->image) }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
                         </picture>
                         <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/30 to-transparent"></div>
                         <div class="relative">

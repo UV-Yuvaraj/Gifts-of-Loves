@@ -37,15 +37,16 @@
                 @php $picked = collect($group['values'])->firstWhere('id', $choice[$group['id']] ?? null); @endphp
                 @if ($picked) <span class="font-normal text-plum-900/55">· {{ $picked['value'] }}</span> @endif
             </legend>
-            <div class="flex flex-wrap gap-2">
+            {{-- Optimistic: the chip lights up at once (pickOne in app.js); price and stock follow from the server. --}}
+            <div class="flex flex-wrap gap-2" x-data="pickOne(v => $wire.$set('choice.{{ $group['id'] }}', Number(v)))" data-picked="{{ $choice[$group['id']] ?? '' }}">
                 @foreach ($group['values'] as $value)
                     @php $available = $this->isAvailable($group['id'], $value['id']); $on = (int) ($choice[$group['id']] ?? 0) === $value['id']; @endphp
-                    <button type="button" wire:click="$set('choice.{{ $group['id'] }}', {{ $value['id'] }})"
+                    <button type="button" @click="pick({{ $value['id'] }})" aria-pressed="{{ $on ? 'true' : 'false' }}" :aria-pressed="is({{ $value['id'] }})"
                             @class([
-                                'relative min-w-[3.5rem] rounded-2xl px-4 py-2.5 text-sm font-semibold transition',
-                                'bg-plum-900 text-white shadow-lg shadow-plum-900/20' => $on,
-                                'bg-white text-plum-900 ring-1 ring-plum-900/10 hover:ring-rose-300' => ! $on && $available,
-                                'bg-white/60 text-plum-900/35 ring-1 ring-dashed ring-plum-900/10 line-through' => ! $on && ! $available,
+                                'relative min-w-[3.5rem] rounded-2xl px-4 py-2.5 text-sm font-semibold ring-1 transition',
+                                'aria-pressed:bg-plum-900 aria-pressed:text-white aria-pressed:no-underline aria-pressed:shadow-lg aria-pressed:shadow-plum-900/20 aria-pressed:ring-0',
+                                'bg-white text-plum-900 ring-plum-900/10 aria-[pressed=false]:hover:ring-rose-300' => $available,
+                                'bg-white/60 text-plum-900/35 ring-dashed ring-plum-900/10 line-through' => ! $available,
                             ])>
                         {{ $value['value'] }}
                     </button>
@@ -112,16 +113,14 @@
                                 @break
 
                             @case(FieldType::Select)
-                                <div class="grid grid-cols-2 gap-2">
+                                <div class="grid grid-cols-2 gap-2" x-data="pickOne(v => $wire.$set('answers.{{ $key }}', v))" data-picked="{{ $answers[$key] ?? '' }}">
                                     @foreach ($field->options ?? [] as $option)
                                         @php $on = ($answers[$key] ?? null) === $option['label']; @endphp
-                                        <button type="button" wire:click="$set('answers.{{ $key }}', @js($option['label']))"
-                                                @class(['flex items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left text-sm transition',
-                                                        'bg-plum-900 text-white shadow-lg' => $on,
-                                                        'bg-white ring-1 ring-plum-900/10 hover:ring-rose-300' => ! $on])>
+                                        <button type="button" @click="pick(@js($option['label']))" aria-pressed="{{ $on ? 'true' : 'false' }}" :aria-pressed="is(@js($option['label']))"
+                                                class="group flex items-center justify-between gap-2 rounded-2xl bg-white px-4 py-3 text-left text-sm ring-1 ring-plum-900/10 transition aria-[pressed=false]:hover:ring-rose-300 aria-pressed:bg-plum-900 aria-pressed:text-white aria-pressed:shadow-lg aria-pressed:ring-0">
                                             <span class="font-semibold">{{ $option['label'] }}</span>
                                             @if ((float) ($option['extra_price'] ?? 0) > 0)
-                                                <span @class(['text-xs font-bold', 'text-gold-200' => $on, 'text-rose-600' => ! $on])>+{{ inr($option['extra_price'], false) }}</span>
+                                                <span class="text-xs font-bold text-rose-600 group-aria-pressed:text-gold-200">+{{ inr($option['extra_price'], false) }}</span>
                                             @endif
                                         </button>
                                     @endforeach
@@ -162,14 +161,14 @@
                                     @if (count($files))
                                         <div class="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
                                             @foreach ($files as $i => $file)
-                                                <div wire:key="ph-{{ $key }}-{{ $i }}" class="group relative aspect-square overflow-hidden rounded-2xl bg-cream-200 ring-1 ring-plum-900/5">
+                                                <div wire:key="ph-{{ $key }}-{{ $i }}" x-data="{ gone: false }" x-show="! gone" class="group relative aspect-square overflow-hidden rounded-2xl bg-cream-200 ring-1 ring-plum-900/5">
                                                     @php try { $preview = $file->temporaryUrl(); } catch (\Throwable) { $preview = null; } @endphp
                                                     @if ($preview)
                                                         <img src="{{ $preview }}" alt="" class="h-full w-full object-cover">
                                                     @else
                                                         <span class="grid h-full w-full place-items-center text-[0.65rem] font-bold uppercase text-plum-900/50">{{ $file->getClientOriginalExtension() }}</span>
                                                     @endif
-                                                    <button type="button" wire:click="removePhoto({{ $key }}, {{ $i }})" aria-label="Remove photo"
+                                                    <button type="button" @click="gone = true; $wire.removePhoto({{ $key }}, {{ $i }}).finally(() => gone = false)" aria-label="Remove photo"
                                                             class="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-plum-950/70 text-white opacity-0 transition group-hover:opacity-100 focus:opacity-100">
                                                         <x-heroicon-m-x-mark class="h-3.5 w-3.5" />
                                                     </button>
@@ -208,18 +207,19 @@
     </div>
 
     {{-- ── Quantity + buttons ────────────────────────────────── --}}
-    <div class="flex flex-wrap items-stretch gap-3">
+    {{-- Optimistic: the number and the button price change at once; the server confirms (buyQty in app.js). --}}
+    <div class="flex flex-wrap items-stretch gap-3" x-data="buyQty" data-qty="{{ $qty }}" data-max="{{ min($stock ?? 20, 20) }}" data-unit="{{ $offer->final }}">
         <div class="flex items-center rounded-full bg-white p-1 ring-1 ring-plum-900/10">
-            <button type="button" wire:click="decrement" class="grid h-10 w-10 place-items-center rounded-full hover:bg-cream-100" aria-label="Fewer"><x-heroicon-m-minus class="h-4 w-4" /></button>
-            <span class="w-8 text-center font-semibold tabular-nums" aria-live="polite">{{ $qty }}</span>
-            <button type="button" wire:click="increment" class="grid h-10 w-10 place-items-center rounded-full hover:bg-cream-100" aria-label="More"><x-heroicon-m-plus class="h-4 w-4" /></button>
+            <button type="button" @click="change(-1)" class="grid h-10 w-10 place-items-center rounded-full hover:bg-cream-100" aria-label="Fewer"><x-heroicon-m-minus class="h-4 w-4" /></button>
+            <span class="w-8 text-center font-semibold tabular-nums" aria-live="polite" x-text="qty">{{ $qty }}</span>
+            <button type="button" @click="change(1)" class="grid h-10 w-10 place-items-center rounded-full hover:bg-cream-100" aria-label="More"><x-heroicon-m-plus class="h-4 w-4" /></button>
         </div>
 
         <button type="button" wire:click="addToCart" wire:loading.attr="disabled" x-bind:disabled="uploading" @disabled($stock === 0)
                 class="btn-primary btn-lg flex-1">
             <span wire:loading.remove wire:target="addToCart"><x-heroicon-o-shopping-bag class="h-5 w-5" /></span>
             <svg wire:loading wire:target="addToCart" class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-            Add to cart · {{ inr($offer->final * $qty, false) }}
+            Add to cart · <span class="transition-opacity" :class="confirming && 'opacity-70'" x-text="$inr(Number($root.dataset.unit) * qty)">{{ inr($offer->final * $qty, false) }}</span>
         </button>
         <button type="button" wire:click="addToCart(true)" wire:loading.attr="disabled" x-bind:disabled="uploading" @disabled($stock === 0)
                 class="btn-dark btn-lg w-full sm:w-auto">

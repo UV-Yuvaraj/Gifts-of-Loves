@@ -321,7 +321,8 @@ class DeliveryPartnerResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = static::getModel()::active()->count();
+        // once(): Filament asks for the badge several times while building the menu.
+        $count = once(fn () => static::getModel()::active()->count());
 
         return $count ? (string) $count : null;
     }

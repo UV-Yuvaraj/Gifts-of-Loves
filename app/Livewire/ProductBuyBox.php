@@ -141,14 +141,10 @@ class ProductBuyBox extends Component
         return $this->product->variants->isNotEmpty() && ! $this->variant;
     }
 
-    public function increment(): void
+    /** The page changes the quantity on screen first (buyQty in app.js); keep it within stock and 20. */
+    public function updatedQty(): void
     {
-        $this->qty = min($this->qty + 1, $this->stock() ?? 20, 20);
-    }
-
-    public function decrement(): void
-    {
-        $this->qty = max(1, $this->qty - 1);
+        $this->qty = max(1, min($this->qty, $this->stock() ?? 20, 20));
     }
 
     public function removePhoto(int $fieldId, int $index): void

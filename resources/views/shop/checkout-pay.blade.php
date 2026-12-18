@@ -73,7 +73,7 @@
                         <ul class="space-y-3">
                             @foreach ($order->items as $item)
                                 <li class="flex items-center gap-3 text-sm">
-                                    <img src="{{ $item->image_url ?? asset('images/placeholder-gift.svg') }}" alt="" class="h-12 w-12 rounded-xl object-cover">
+                                    <img src="{{ $item->image_url ?? asset('images/placeholder-gift.svg') }}" alt="" class="h-12 w-12 rounded-xl object-cover" @if ($loop->index >= 3) loading="lazy" decoding="async" @endif>
                                     <span class="flex-1 font-medium">{{ $item->product_name }} <span class="text-plum-900/45">× {{ $item->qty }}</span></span>
                                     <span class="font-semibold">{{ inr($item->line_total) }}</span>
                                 </li>

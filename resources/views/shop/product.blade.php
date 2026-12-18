@@ -55,7 +55,7 @@
                                     <button type="button" @click="go({{ $i }})" aria-label="Show photo {{ $i + 1 }}"
                                             :class="active === {{ $i }} ? 'ring-2 ring-rose-500 ring-offset-2 ring-offset-cream-100' : 'opacity-70 hover:opacity-100'"
                                             class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-cream-200 transition">
-                                        <img src="{{ $image->sizeUrl(300) }}" alt="" class="h-full w-full object-cover" loading="lazy">
+                                        <img src="{{ $image->sizeUrl(300) }}" alt="" class="h-full w-full object-cover" loading="lazy" decoding="async">
                                     </button>
                                 @endforeach
                             </div>
@@ -71,7 +71,7 @@
                                          x-transition:enter="transition duration-500" x-transition:enter-start="opacity-0 scale-[1.02]"
                                          :style="zoom ? `transform: scale(1.8); transform-origin: ${origin}` : ''"
                                          class="absolute inset-0 h-full w-full cursor-zoom-in object-cover transition-transform duration-200"
-                                         @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+                                         @if ($i === 0) fetchpriority="high" @else loading="lazy" decoding="async" @endif>
                                 @empty
                                     <img src="{{ asset('images/placeholder-gift.svg') }}" alt="" class="absolute inset-0 h-full w-full object-cover">
                                 @endforelse

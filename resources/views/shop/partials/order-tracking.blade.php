@@ -99,7 +99,7 @@
             <ul class="mt-4 divide-y divide-plum-900/5">
                 @foreach ($order->items as $item)
                     <li class="flex items-center gap-4 py-3">
-                        <img src="{{ $item->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->image) : asset('images/placeholder-gift.svg') }}" alt="" class="h-14 w-14 rounded-2xl object-cover">
+                        <img src="{{ $item->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->image) : asset('images/placeholder-gift.svg') }}" alt="" loading="lazy" decoding="async" class="h-14 w-14 rounded-2xl object-cover">
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-semibold">{{ $item->product_name }}</p>
                             <p class="text-xs text-plum-900/50">{{ $item->variant_label ? $item->variant_label.' · ' : '' }}Qty {{ $item->qty }}</p>

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
-use App\Models\Faq;
 use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\Setting;
+use App\Support\ShopCache;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ class PageController extends Controller
 
     public function faq(): View
     {
-        return view('shop.faq', ['faqs' => Faq::query()->where('is_active', true)->orderBy('sort_order')->get()]);
+        return view('shop.faq', ['faqs' => ShopCache::faqs()]);
     }
 
     public function contact(): View

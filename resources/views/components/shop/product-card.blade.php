@@ -1,4 +1,4 @@
-@props(['product'])
+@props(['product', 'eager' => false])
 @php
     $offer = app(\App\Services\PriceCalculator::class)->offer($product);
     $images = $product->images->sortByDesc('is_primary')->values();
@@ -10,7 +10,7 @@
 @endphp
 <article {{ $attributes->merge(['class' => 'product-card group']) }}>
     <a href="{{ route('product', $product) }}" class="media block" aria-label="{{ $product->name }}">
-        <img src="{{ $primary ? $primary->sizeUrl(800) : asset('images/placeholder-gift.svg') }}" alt="{{ $primary?->alt ?: $product->name }}" loading="lazy" decoding="async" class="primary">
+        <img src="{{ $primary ? $primary->sizeUrl(800) : asset('images/placeholder-gift.svg') }}" alt="{{ $primary?->alt ?: $product->name }}" @if ($eager) fetchpriority="high" @else loading="lazy" @endif decoding="async" class="primary">
         @if ($secondary)
             <img src="{{ $secondary->sizeUrl(800) }}" alt="" loading="lazy" decoding="async" class="secondary">
         @endif

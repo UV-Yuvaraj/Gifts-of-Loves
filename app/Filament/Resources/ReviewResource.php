@@ -36,7 +36,8 @@ class ReviewResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Review::where('status', ReviewStatus::Pending)->count();
+        // once(): Filament asks for the badge several times while building the menu.
+        $count = once(fn () => Review::where('status', ReviewStatus::Pending)->count());
 
         return $count ?: null;
     }

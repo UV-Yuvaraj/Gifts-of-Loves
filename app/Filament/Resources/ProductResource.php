@@ -422,7 +422,7 @@ class ProductResource extends Resource
                     ->disk('public')
                     ->square()
                     ->size(56)
-                    ->extraImgAttributes(['class' => 'rounded-xl object-cover shadow-sm'])
+                    ->extraImgAttributes(['class' => 'rounded-xl object-cover shadow-sm'], merge: true)
                     ->defaultImageUrl(asset('images/placeholder-gift.svg')),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable(['name', 'sku'])

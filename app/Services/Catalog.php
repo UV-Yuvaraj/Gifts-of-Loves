@@ -42,10 +42,13 @@ class Catalog
             ->orWhereHas('categories', fn ($c) => $c->whereIn('categories.id', $ids)));
     }
 
+    /** Active categories grouped by parent, loaded once per request (this class is scoped). */
+    private ?\Illuminate\Support\Collection $childrenByParent = null;
+
     /** The category and everything below it. */
     public function categoryTree(Category $category): array
     {
-        $children = DB::table('categories')->where('is_active', true)->get(['id', 'parent_id'])->groupBy('parent_id');
+        $children = $this->childrenByParent ??= DB::table('categories')->where('is_active', true)->get(['id', 'parent_id'])->groupBy('parent_id');
         $ids = [$category->id];
         $queue = [$category->id];
 
